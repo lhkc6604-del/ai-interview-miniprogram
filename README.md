@@ -23,6 +23,10 @@ AI 面试训练产品项目仓库，集中管理产品需求、PRD 基线、UI �
 
 ## 当前正式基线
 
+0. [PRD 产品需求文档 0.1（草案）](docs/requirements/PRD_产品需求文档_0.1_DRAFT.md)
+   [产品功能架构设计 V1.0](docs/architecture/AI面试小程序_产品功能架构设计_V1.0.md)
+   [项目归档状态](docs/architecture/PROJECT_STATUS.md)
+
 1. [需求边界 V2.0](docs/requirements/AI面试小程序_需求边界文档_V2.0.md) —— 当前需求基线。
 2. [需求边界 V1.0](docs/requirements/AI面试小程序_需求边界文档_V1.0.md) —— 历史版本，保留用于追溯。
 3. [首页 UI 规范 V1.0](docs/design/AI面试小程序_首页UI视觉及交互设计规范_V1.0.md)
