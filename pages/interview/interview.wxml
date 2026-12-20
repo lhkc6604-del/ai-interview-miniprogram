@@ -1,0 +1,76 @@
+<view class="page-container">
+  <view class="interview-header">
+    <view class="ai-avatar">AI</view>
+    <view class="header-text">
+      <text class="header-title">AI 面试官</text>
+      <text class="header-subtitle">{{positionName}} · {{difficultyName}}</text>
+    </view>
+    <view class="exit-button" bindtap="requestExit">结束</view>
+  </view>
+
+  <view class="progress-card card">
+    <view class="progress-meta">
+      <text class="progress-label">第 {{currentIndex + 1}} / {{questions.length}} 题</text>
+      <text class="progress-time">用时 {{elapsedText}}</text>
+    </view>
+    <view class="progress-track">
+      <view class="progress-fill" style="width: {{progress}}%;"></view>
+    </view>
+  </view>
+
+  <view class="question-card card">
+    <view class="question-top">
+      <text class="question-tag">第 {{currentIndex + 1}} 题</text>
+      <text class="category-tag">{{question.category}}</text>
+    </view>
+    <text class="question-text">{{question.text}}</text>
+    <view class="hint-area">
+      <text class="hint-toggle" bindtap="toggleHint">{{hintVisible ? '收起答题思路' : '查看答题思路'}} {{hintVisible ? '↑' : '↓'}}</text>
+      <view class="hint-box" wx:if="{{hintVisible}}">
+        <text class="hint-label">AI 提示</text>
+        <text class="hint-text">{{question.hint}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="answer-card card">
+    <view class="answer-head">
+      <text class="answer-title">你的回答</text>
+      <text class="answer-count">{{answerLength}} 字</text>
+    </view>
+    <textarea
+      class="answer-input"
+      value="{{answer}}"
+      bindinput="onInput"
+      maxlength="1000"
+      placeholder="请像真实面试一样作答：先给结论，再展开理由和案例，建议 100 字以上…"
+      placeholder-class="answer-placeholder"
+      show-confirm-bar="{{false}}"
+    ></textarea>
+    <text class="answer-tip">提交后 AI 面试官会给出逐题点评</text>
+  </view>
+
+  <view class="action-row">
+    <button class="skip-btn" bindtap="skipAnswer">跳过此题</button>
+    <button class="submit-btn" bindtap="submitAnswer">{{submitText}}</button>
+  </view>
+
+  <view class="thinking-mask" wx:if="{{thinking}}">
+    <view class="thinking-box">
+      <view class="thinking-spinner"></view>
+      <text class="thinking-title">AI 面试官正在思考…</text>
+      <text class="thinking-desc">正在分析你的回答要点与表达结构</text>
+    </view>
+  </view>
+
+  <view class="modal-mask" wx:if="{{showExit}}" bindtap="cancelExit">
+    <view class="modal-box" catchtap="noop">
+      <text class="modal-title">结束本次面试？</text>
+      <text class="modal-desc">已作答的题目不会保存，本次练习进度将丢失。</text>
+      <view class="modal-actions">
+        <button class="modal-cancel" bindtap="cancelExit">继续面试</button>
+        <button class="modal-confirm" bindtap="confirmExit">结束面试</button>
+      </view>
+    </view>
+  </view>
+</view>
