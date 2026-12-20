@@ -1,3 +1,7 @@
+.page-container {
+  padding-bottom: 160rpx;
+}
+
 .stats-bar {
   display: flex;
   padding: 32rpx 0;
@@ -32,7 +36,7 @@
 }
 
 .empty-icon {
-  color: #6366f1;
+  color: #7ba428;
   font-size: 80rpx;
 }
 
@@ -78,7 +82,7 @@
   justify-content: center;
   flex-direction: column;
   border-radius: 20rpx;
-  background: #eef2ff;
+  background: #f0f5e6;
 }
 
 .record-score.warn {
@@ -86,7 +90,7 @@
 }
 
 .record-score-number {
-  color: #4338ca;
+  color: #4f6b21;
   font-size: 38rpx;
   font-weight: 700;
   line-height: 1;
@@ -98,7 +102,7 @@
 
 .record-score-unit {
   margin-top: 6rpx;
-  color: #818cf8;
+  color: #9bc24a;
   font-size: 20rpx;
 }
 
@@ -123,7 +127,7 @@
 
 .record-grade {
   margin-top: 10rpx;
-  color: #6366f1;
+  color: #7ba428;
   font-size: 21rpx;
 }
 
@@ -202,6 +206,6 @@
 }
 
 .modal-confirm {
-  background: #4f46e5;
+  background: #6b8e23;
   color: #ffffff;
 }
