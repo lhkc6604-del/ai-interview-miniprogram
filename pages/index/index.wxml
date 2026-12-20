@@ -1,34 +1,63 @@
-<view class="page-container">
+<view class="home" wx:if="{{view === 'home'}}">
   <view class="hero">
-    <view class="hero-top">
-      <text class="hero-badge">AI MOCK INTERVIEW</text>
-      <text class="hero-dot">●</text>
-    </view>
-    <view class="hero-title-wrap">
-      <text class="hero-title">每一次练习，</text>
-      <text class="hero-title">都离 Offer 更近一步</text>
-    </view>
-    <text class="hero-subtitle">{{greeting}}</text>
-    <view class="hero-stats">
-      <view class="stat-item">
-        <text class="stat-value">{{stats.count}}</text>
-        <text class="stat-label">练习场次</text>
-      </view>
-      <view class="stat-line"></view>
-      <view class="stat-item">
-        <text class="stat-value">{{stats.best}}</text>
-        <text class="stat-label">最高得分</text>
-      </view>
-      <view class="stat-line"></view>
-      <view class="stat-item">
-        <text class="stat-value">{{stats.average}}</text>
-        <text class="stat-label">平均得分</text>
-      </view>
-    </view>
+    <image class="hero-image" src="/assets/hero-scene.jpg" mode="widthFix"></image>
+    <view class="hero-fade"></view>
   </view>
 
+  <view class="home-content">
+    <view class="eyebrow-row">
+      <view class="green-dot"></view>
+      <text class="eyebrow">AI INTERVIEW</text>
+    </view>
+    <view class="headline">
+      <text class="headline-line">下一场面试，</text>
+      <text class="headline-line accent">从容一点。</text>
+    </view>
+    <text class="subtitle">让每一次练习，更接近实战。</text>
+
+    <view class="entry-card simulate" bindtap="openSimulate">
+      <view class="entry-text">
+        <text class="entry-title">模拟面试</text>
+        <text class="entry-desc">选择岗位 开口练习</text>
+      </view>
+      <view class="entry-side">
+        <image class="entry-icon" src="/assets/icon-mic.png"></image>
+        <view class="arrow-circle"><text class="arrow">›</text></view>
+      </view>
+    </view>
+
+    <view class="entry-card practical" bindtap="openPractice">
+      <view class="entry-text">
+        <text class="entry-title">实战面试</text>
+        <text class="entry-desc">结合简历与JD</text>
+        <text class="entry-desc">定制真实面试场景</text>
+      </view>
+      <view class="entry-side">
+        <image class="entry-icon" src="/assets/icon-video.png"></image>
+        <view class="arrow-circle"><text class="arrow">›</text></view>
+      </view>
+    </view>
+
+    <view class="home-stats">
+      <text>已练习 {{stats.count}} 场</text>
+      <text class="stat-dot">·</text>
+      <text>最高 {{stats.best}} 分</text>
+      <text class="stat-dot">·</text>
+      <text>平均 {{stats.average}} 分</text>
+    </view>
+  </view>
+</view>
+
+<view class="setup-page" wx:else>
+  <view class="setup-top" bindtap="backHome">
+    <text class="back-arrow">‹</text>
+    <text class="back-text">返回</text>
+  </view>
+  <text class="setup-title">模拟面试</text>
+  <text class="setup-subtitle">选好岗位和难度，开始你的练习。</text>
+
   <view class="section-head">
-    <text class="section-title">选择面试岗位</text>
+    <text class="section-title">选择岗位</text>
     <text class="section-note">4 个方向</text>
   </view>
   <view class="position-grid">
@@ -65,19 +94,13 @@
     </view>
   </view>
 
-  <view class="info-card card">
+  <view class="info-card">
     <view class="info-icon">✧</view>
     <view class="info-content">
       <text class="info-title">本场面试说明</text>
       <text class="info-text">{{questionCount}} 道精选题目 · 约 {{minutes}} 分钟 · 文字作答</text>
       <text class="info-text">提交后即时生成多维评分与逐题点评</text>
     </view>
-  </view>
-
-  <view class="history-entry" bindtap="goHistory">
-    <text class="history-icon">▤</text>
-    <text class="history-text">查看我的练习记录</text>
-    <text class="history-arrow">›</text>
   </view>
 
   <view class="bottom-bar">
