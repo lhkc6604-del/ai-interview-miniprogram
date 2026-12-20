@@ -1,0 +1,141 @@
+.page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 48rpx 32rpx 160rpx;
+  background: #f5f6f2;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 28rpx;
+}
+
+.eyebrow {
+  color: #6b8e23;
+  font-size: 22rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+}
+
+.title {
+  margin-top: 16rpx;
+  font-size: 52rpx;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #1a1d18;
+}
+
+.subtitle {
+  margin-top: 12rpx;
+  color: #73796d;
+  font-size: 26rpx;
+}
+
+.profile-card,
+.menu-card,
+.mini-stats {
+  box-sizing: border-box;
+  padding: 32rpx;
+  border: 2rpx solid #e8ebe2;
+  border-radius: 24rpx;
+  background: #ffffff;
+}
+
+.profile-card {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.avatar {
+  width: 108rpx;
+  height: 108rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #a4cf4f, #4f6b21);
+  color: #ffffff;
+  font-size: 42rpx;
+  font-weight: 700;
+  line-height: 108rpx;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.profile-main {
+  flex: 1;
+  margin-left: 24rpx;
+}
+
+.nickname {
+  display: block;
+  color: #1a1d18;
+  font-size: 34rpx;
+  font-weight: 600;
+}
+
+.intro {
+  display: block;
+  margin-top: 10rpx;
+  color: #73796d;
+  font-size: 25rpx;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-stats {
+  display: flex;
+  margin-bottom: 20rpx;
+  padding: 26rpx 0;
+}
+
+.mini-stat {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  flex-direction: column;
+}
+
+.mini-value {
+  color: #4f6b21;
+  font-size: 38rpx;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.mini-label {
+  margin-top: 8rpx;
+  color: #92988c;
+  font-size: 21rpx;
+}
+
+.menu-card {
+  margin-top: 20rpx;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 0;
+  border-top: 2rpx solid #f0f1ea;
+}
+
+.menu-item:first-child {
+  border-top: 0;
+  padding-top: 8rpx;
+}
+
+.menu-item:last-child {
+  padding-bottom: 8rpx;
+}
+
+.menu-text {
+  color: #1a1d18;
+  font-size: 30rpx;
+}
+
+.menu-arrow {
+  color: #9aa091;
+  font-size: 32rpx;
+}
