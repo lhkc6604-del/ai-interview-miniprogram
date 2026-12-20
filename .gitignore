@@ -1,0 +1,27 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+miniprogram_npm/
+coverage/
+.cache/
+.DS_Store
+Thumbs.db
+
+# Local logs and data
+*.log
+*.sqlite
+*.db
+uploads/
+tmp/
