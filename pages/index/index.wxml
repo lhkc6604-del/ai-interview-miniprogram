@@ -1,0 +1,86 @@
+<view class="page-container">
+  <view class="hero">
+    <view class="hero-top">
+      <text class="hero-badge">AI MOCK INTERVIEW</text>
+      <text class="hero-dot">●</text>
+    </view>
+    <view class="hero-title-wrap">
+      <text class="hero-title">每一次练习，</text>
+      <text class="hero-title">都离 Offer 更近一步</text>
+    </view>
+    <text class="hero-subtitle">{{greeting}}</text>
+    <view class="hero-stats">
+      <view class="stat-item">
+        <text class="stat-value">{{stats.count}}</text>
+        <text class="stat-label">练习场次</text>
+      </view>
+      <view class="stat-line"></view>
+      <view class="stat-item">
+        <text class="stat-value">{{stats.best}}</text>
+        <text class="stat-label">最高得分</text>
+      </view>
+      <view class="stat-line"></view>
+      <view class="stat-item">
+        <text class="stat-value">{{stats.average}}</text>
+        <text class="stat-label">平均得分</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">选择面试岗位</text>
+    <text class="section-note">4 个方向</text>
+  </view>
+  <view class="position-grid">
+    <view
+      class="position-card {{item.id === selectedPosition ? 'active' : ''}}"
+      wx:for="{{positions}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      bindtap="selectPosition"
+    >
+      <view class="position-icon" style="background: {{item.color}}; color: {{item.accent}};">
+        {{item.icon}}
+      </view>
+      <text class="position-name">{{item.name}}</text>
+      <text class="position-desc">{{item.desc}}</text>
+      <view class="position-check" wx:if="{{item.id === selectedPosition}}">✓</view>
+    </view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">面试难度</text>
+    <text class="section-note">模拟真实面试节奏</text>
+  </view>
+  <view class="difficulty-row">
+    <view
+      class="difficulty-item {{item.id === selectedDifficulty ? 'active' : ''}}"
+      wx:for="{{difficulties}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      bindtap="selectDifficulty"
+    >
+      <text class="difficulty-name">{{item.name}}</text>
+      <text class="difficulty-desc">{{item.desc}}</text>
+    </view>
+  </view>
+
+  <view class="info-card card">
+    <view class="info-icon">✧</view>
+    <view class="info-content">
+      <text class="info-title">本场面试说明</text>
+      <text class="info-text">{{questionCount}} 道精选题目 · 约 {{minutes}} 分钟 · 文字作答</text>
+      <text class="info-text">提交后即时生成多维评分与逐题点评</text>
+    </view>
+  </view>
+
+  <view class="history-entry" bindtap="goHistory">
+    <text class="history-icon">▤</text>
+    <text class="history-text">查看我的练习记录</text>
+    <text class="history-arrow">›</text>
+  </view>
+
+  <view class="bottom-bar">
+    <button class="primary-btn" bindtap="startInterview">开始模拟面试 →</button>
+  </view>
+</view>
