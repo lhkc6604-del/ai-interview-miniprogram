@@ -1,0 +1,58 @@
+<view class="page-container">
+  <view class="stats-bar card">
+    <view class="stat-block">
+      <text class="stat-value">{{stats.count}}</text>
+      <text class="stat-label">累计练习</text>
+    </view>
+    <view class="stat-block">
+      <text class="stat-value">{{stats.best}}</text>
+      <text class="stat-label">最高得分</text>
+    </view>
+    <view class="stat-block">
+      <text class="stat-value">{{stats.average}}</text>
+      <text class="stat-label">平均得分</text>
+    </view>
+  </view>
+
+  <view class="empty-state card" wx:if="{{records.length === 0}}">
+    <text class="empty-icon">◷</text>
+    <text class="empty-title">还没有练习记录</text>
+    <text class="empty-desc">完成一场模拟面试后，报告会自动保存在这里。</text>
+    <button class="primary-btn empty-btn" bindtap="goPractice">去练一场</button>
+  </view>
+
+  <block wx:else>
+    <view class="section-head">
+      <text class="section-title">全部记录</text>
+      <text class="section-note">最多保留 30 条</text>
+    </view>
+    <view class="record-list">
+      <view class="record-card card" wx:for="{{records}}" wx:key="id" data-id="{{item.id}}" bindtap="openReport">
+        <view class="record-main">
+          <view class="record-score {{item.totalScore >= 70 ? 'good' : 'warn'}}">
+            <text class="record-score-number">{{item.totalScore}}</text>
+            <text class="record-score-unit">分</text>
+          </view>
+          <view class="record-info">
+            <text class="record-title">{{item.positionName}} · {{item.difficultyName}}</text>
+            <text class="record-meta">{{item.date}} · 用时 {{item.durationText}} · 作答 {{item.answeredCount}} 题</text>
+            <text class="record-grade">{{item.grade}}</text>
+          </view>
+          <text class="record-arrow">›</text>
+        </view>
+        <view class="record-delete" catchtap="requestDelete" data-id="{{item.id}}">删除</view>
+      </view>
+    </view>
+  </block>
+
+  <view class="modal-mask" wx:if="{{showDeleteModal}}" bindtap="cancelDelete">
+    <view class="modal-box" catchtap="noop">
+      <text class="modal-title">删除这条记录？</text>
+      <text class="modal-desc">删除后无法恢复，对应的面试报告也会一并移除。</text>
+      <view class="modal-actions">
+        <button class="modal-cancel" bindtap="cancelDelete">取消</button>
+        <button class="modal-confirm" bindtap="confirmDelete">确认删除</button>
+      </view>
+    </view>
+  </view>
+</view>
