@@ -3,36 +3,44 @@ const historyStore = require('../../utils/history-store.js');
 
 Page({
   data: {
-    greeting: '你好，准备开始练习了吗？',
+    view: 'home',
+    stats: { count: 0, best: 0, average: 0 },
     positions: bank.POSITIONS,
     difficulties: bank.DIFFICULTIES,
     selectedPosition: 'frontend',
     selectedDifficulty: 'basic',
-    stats: { count: 0, best: 0, average: 0 },
     questionCount: 5,
     minutes: 8,
   },
 
-  onLoad: function () {
-    const hour = new Date().getHours();
-    let prefix = '晚上好';
-    if (hour < 6) prefix = '夜深了';
-    else if (hour < 12) prefix = '早上好';
-    else if (hour < 18) prefix = '下午好';
-    this.setData({ greeting: prefix + '，准备开始练习了吗？' });
-  },
-
   onShow: function () {
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().setData({ selected: 0 });
+    }
     this.setData({ stats: historyStore.stats() });
-    this.updateMeta();
   },
 
-  updateMeta: function () {
+  openSimulate: function () {
     const difficulty = bank.findDifficulty(this.data.selectedDifficulty);
     this.setData({
+      view: 'setup',
       questionCount: difficulty ? difficulty.count : 5,
       minutes: difficulty ? difficulty.minutes : 8,
     });
+  },
+
+  openPractice: function () {
+    wx.showModal({
+      title: '实战面试',
+      content: '实战面试会结合简历与 JD 定制真实场景，需要接入云 AI 能力。当前版本可先用「模拟面试」开口练习。',
+      showCancel: false,
+      confirmText: '知道了',
+      confirmColor: '#6b8e23',
+    });
+  },
+
+  backHome: function () {
+    this.setData({ view: 'home' });
   },
 
   selectPosition: function (event) {
@@ -41,7 +49,11 @@ Page({
 
   selectDifficulty: function (event) {
     this.setData({ selectedDifficulty: event.currentTarget.dataset.id });
-    this.updateMeta();
+    const difficulty = bank.findDifficulty(event.currentTarget.dataset.id);
+    this.setData({
+      questionCount: difficulty ? difficulty.count : 5,
+      minutes: difficulty ? difficulty.minutes : 8,
+    });
   },
 
   startInterview: function () {
@@ -54,9 +66,5 @@ Page({
     wx.navigateTo({
       url: '/pages/interview/interview?position=' + position.id + '&difficulty=' + difficulty.id,
     });
-  },
-
-  goHistory: function () {
-    wx.switchTab({ url: '/pages/history/history' });
   },
 });
