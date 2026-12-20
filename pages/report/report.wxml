@@ -1,0 +1,98 @@
+<view class="page-container">
+  <view class="empty-state card" wx:if="{{loadFailed}}">
+    <text class="empty-icon">◇</text>
+    <text class="empty-title">报告不存在</text>
+    <text class="empty-desc">这条练习记录可能已被删除，去首页重新练一场吧。</text>
+    <button class="primary-btn" bindtap="goHome">返回首页</button>
+  </view>
+
+  <block wx:else>
+    <view class="score-hero">
+      <view class="score-top">
+        <text class="score-badge">{{record.grade}}</text>
+        <text class="score-date">{{record.date}}</text>
+      </view>
+      <view class="score-main">
+        <text class="score-number">{{record.totalScore}}</text>
+        <text class="score-unit">分</text>
+      </view>
+      <text class="score-caption">本次面试综合得分</text>
+      <view class="score-meta">
+        <text class="score-meta-item">{{record.positionName}}</text>
+        <text class="score-meta-dot">·</text>
+        <text class="score-meta-item">{{record.difficultyName}}</text>
+        <text class="score-meta-dot">·</text>
+        <text class="score-meta-item">用时 {{durationText}}</text>
+      </view>
+    </view>
+
+    <view class="notice" wx:if="{{saveFailed}}">
+      <text>报告已生成，但本地记录保存失败。</text>
+    </view>
+
+    <view class="section-head">
+      <text class="section-title">能力维度</text>
+      <text class="section-note">基于本次作答评估</text>
+    </view>
+    <view class="dimension-card card">
+      <view class="dimension-item" wx:for="{{record.dimensions}}" wx:key="name">
+        <view class="dimension-row">
+          <text class="dimension-name">{{item.name}}</text>
+          <text class="dimension-score">{{item.score}}</text>
+        </view>
+        <view class="dimension-track">
+          <view class="dimension-fill" style="width: {{item.score}}%;"></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="section-head">
+      <text class="section-title">AI 总评</text>
+    </view>
+    <view class="summary-card card">
+      <view class="summary-icon">✧</view>
+      <text class="summary-text">{{record.summary}}</text>
+      <view class="suggestion-box">
+        <text class="suggestion-label">提升建议</text>
+        <text class="suggestion-text">{{record.suggestion}}</text>
+      </view>
+    </view>
+
+    <view class="section-head">
+      <text class="section-title">逐题回顾</text>
+      <text class="section-note">{{record.reviews.length}} 道题</text>
+    </view>
+    <view class="review-list">
+      <view class="review-card card" wx:for="{{record.reviews}}" wx:key="number">
+        <view class="review-head" data-index="{{index}}" bindtap="toggleReview">
+          <view class="review-number">{{item.number}}</view>
+          <view class="review-title-wrap">
+            <text class="review-question">{{item.question}}</text>
+            <text class="review-category">{{item.category}}</text>
+          </view>
+          <view class="review-score {{item.score >= 70 ? 'good' : 'warn'}}">{{item.score}}</view>
+          <text class="review-arrow">{{item.expanded ? '−' : '+'}}</text>
+        </view>
+        <view class="review-body" wx:if="{{item.expanded}}">
+          <view class="review-block">
+            <text class="block-label">你的回答</text>
+            <text class="block-text">{{item.answer || '（未作答）'}}</text>
+          </view>
+          <view class="review-block">
+            <text class="block-label">AI 点评</text>
+            <text class="block-text">{{item.feedback}}</text>
+          </view>
+          <view class="review-block">
+            <text class="block-label">优化建议</text>
+            <text class="block-text">{{item.improvement}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="bottom-actions">
+      <button class="primary-btn" bindtap="practiceAgain">再练一次</button>
+      <button class="ghost-btn back-home" bindtap="goHome">返回首页</button>
+    </view>
+  </block>
+</view>
