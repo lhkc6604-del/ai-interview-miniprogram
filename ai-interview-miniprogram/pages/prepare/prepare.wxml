@@ -20,7 +20,7 @@
       <view class="resume-icon resume-icon-file">文</view>
       <view class="resume-text">
         <text class="resume-title">上传文件</text>
-        <text class="resume-desc {{resumeKind === 'file' ? 'file' : ''}}">{{resumeKind === 'file' ? resumeName : 'PDF / Word / TXT'}}</text>
+        <text class="resume-desc {{resumeKind === 'file' ? 'file' : ''}}">{{resumeKind === 'file' ? resumeName : '从微信聊天选择'}}</text>
       </view>
     </view>
     <view class="resume-card" bindtap="chooseResumeImage">
@@ -28,7 +28,7 @@
       <view class="resume-icon resume-icon-image">图</view>
       <view class="resume-text">
         <text class="resume-title">上传截图</text>
-        <text class="resume-desc {{resumeKind === 'image' ? 'file' : ''}}">{{resumeKind === 'image' ? resumeName : '相册 / 拍照'}}</text>
+        <text class="resume-desc {{resumeKind === 'image' ? 'file' : ''}}">{{resumeKind === 'image' ? resumeName : '从相册 / 拍照'}}</text>
       </view>
     </view>
   </view>
