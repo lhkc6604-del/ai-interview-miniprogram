@@ -8,8 +8,14 @@
 
   var state = {
     tab: 'home',
-    view: 'home',            // home | prepare | setup | resumeConfirm
+    view: 'home',            // home | prepare | setup | resumeConfirm | resumeRecognizing | resumeProfile
     resumeDraft: null,
+    resumeProfile: null,
+    recognizeProgress: 8,
+    recognizeTip: '正在读取简历截图…',
+    recognizeTimer: null,
+    recognizeTipTimer: null,
+    recognizeToken: 0,
     selectedPosition: 'frontend',
     selectedDifficulty: 'basic',
     prepare: {
@@ -133,6 +139,8 @@
     if (state.view === 'prepare') { renderPrepare(); return; }
     if (state.view === 'setup') { renderSetup(); return; }
     if (state.view === 'resumeConfirm') { renderResumeConfirm(); return; }
+    if (state.view === 'resumeRecognizing') { renderResumeRecognizing(); return; }
+    if (state.view === 'resumeProfile') { renderResumeProfile(); return; }
     if ($('navBack')) $('navBack').style.display = 'none';
     var html = ''
       + '<div class="hero"><img src="/mini-assets/hero-scene.jpg" alt=""><div class="hero-fade"></div></div>'
@@ -296,7 +304,8 @@
           kind: 'image', name: f.name, displayName: f.name,
           url: URL.createObjectURL(f), remark: '', tags: [], confirmed: false,
         };
-        state.view = 'resumeConfirm'; renderHome();
+        state.view = 'resumeRecognizing'; renderHome();
+        startResumeRecognize();
       }
       e.target.value = '';
     };
@@ -370,6 +379,8 @@
       + ' </div>'
       + '</div>';
 
+    $('navBack').style.display = 'block';
+    $('navBack').onclick = function () { state.view = 'prepare'; renderHome(); };
     $('rcPreview').onclick = function () {
       if (!d.url) { toast('此格式暂不支持内嵌预览'); return; }
       if (isImg) window.open(d.url, '_blank');
@@ -409,6 +420,204 @@
             toast('已删除'); state.view = 'prepare'; renderHome();
           } },
         ],
+      });
+    };
+  }
+
+  // ---------- 简历识别：识别中过渡页 → 结构化资料页 ----------
+  function stopRecognizeTimers() {
+    if (state.recognizeTimer) { clearInterval(state.recognizeTimer); state.recognizeTimer = null; }
+    if (state.recognizeTipTimer) { clearInterval(state.recognizeTipTimer); state.recognizeTipTimer = null; }
+  }
+
+  function backFromRecognize() {
+    stopRecognizeTimers();
+    state.recognizeToken += 1;
+    state.view = 'prepare'; renderHome();
+  }
+
+  function updateRecognizeVisual() {
+    var bar = $('rrFill');
+    var pct = $('rrPercent');
+    var tip = $('rrTip');
+    if (bar) bar.style.width = state.recognizeProgress + '%';
+    if (pct) pct.textContent = state.recognizeProgress + '%';
+    if (tip) tip.textContent = state.recognizeTip;
+  }
+
+  function startResumeRecognize() {
+    var token = ++state.recognizeToken;
+    state.recognizeProgress = 8;
+    state.recognizeTip = '正在读取简历截图…';
+    var tips = [
+      '正在读取简历截图…',
+      '正在提取姓名与联系方式…',
+      '正在整理教育与工作经历…',
+      '正在归纳技能标签…',
+    ];
+    var tipIndex = 0;
+    stopRecognizeTimers();
+
+    state.recognizeTimer = setInterval(function () {
+      if (state.view !== 'resumeRecognizing' || token !== state.recognizeToken) { stopRecognizeTimers(); return; }
+      var p = state.recognizeProgress;
+      if (p < 88) { state.recognizeProgress = p + Math.ceil((88 - p) * 0.2); updateRecognizeVisual(); }
+    }, 220);
+    state.recognizeTipTimer = setInterval(function () {
+      if (state.view !== 'resumeRecognizing' || token !== state.recognizeToken) return;
+      tipIndex = Math.min(tipIndex + 1, tips.length - 1);
+      state.recognizeTip = tips[tipIndex];
+      updateRecognizeVisual();
+    }, 460);
+
+    var draft = state.resumeDraft;
+    window.AppData.resumeParser.parseResume(draft, function (err, profile) {
+      stopRecognizeTimers();
+      if (token !== state.recognizeToken) return;
+      if (err) { renderResumeRecognizing(true); return; }
+      state.resumeProfile = Object.assign({}, profile, {
+        source: 'image', imagePath: draft.url || '', imageName: draft.name || '',
+      });
+      state.recognizeProgress = 100;
+      updateRecognizeVisual();
+      setTimeout(function () {
+        if (token !== state.recognizeToken) return;
+        state.view = 'resumeProfile'; renderHome();
+      }, 320);
+    });
+  }
+
+  function renderResumeRecognizing(failed) {
+    navTitle.textContent = '识别简历';
+    $('navBack').style.display = 'block';
+    $('navBack').onclick = backFromRecognize;
+
+    var stage = failed
+      ? '<div class="rr-fail">!</div>'
+      : '<div class="rr-card"><div class="rr-scan"></div>'
+        + '<i class="rr-line short"></i><i class="rr-line long"></i><i class="rr-line mid"></i>'
+        + '<i class="rr-line long"></i><i class="rr-line mid"></i><i class="rr-line short"></i></div>';
+
+    var status = failed
+      ? '<div class="rr-title">识别失败</div><div class="rr-tip">没能读取到简历内容，可以重新上传或手动填写。</div>'
+      : '<div class="rr-title">正在识别简历</div><div class="rr-tip" id="rrTip">' + esc(state.recognizeTip) + '</div>'
+        + '<div class="rr-progress"><div class="rr-track"><div class="rr-fill" id="rrFill" style="width:' + state.recognizeProgress + '%"></div></div>'
+        + '<span class="rr-percent" id="rrPercent">' + state.recognizeProgress + '%</span></div>';
+
+    var actions = failed
+      ? '<div class="rr-actions"><button class="rr-btn ghost" id="rrReupload">重新上传</button>'
+        + '<button class="rr-btn primary" id="rrManual">手动填写</button></div>'
+      : '';
+
+    $('page-home').innerHTML = ''
+      + '<div class="rr-page"><div class="rr-glow"></div>'
+      + ' <div class="rr-stage">' + stage + '</div>'
+      + status + actions
+      + ' <div class="rr-footnote">识别仅在本机进行 · 不会上传你的简历</div></div>';
+
+    if (failed) {
+      $('rrReupload').onclick = function () { state.resumeDraft = null; backFromRecognize(); };
+      $('rrManual').onclick = function () {
+        var d = state.resumeDraft || {};
+        state.resumeProfile = Object.assign(window.AppData.resumeParser.emptyProfile(), {
+          source: 'manual', imagePath: d.url || '', imageName: d.name || '',
+        });
+        state.view = 'resumeProfile'; renderHome();
+      };
+    }
+  }
+
+  function renderResumeProfile() {
+    var d = state.resumeProfile;
+    if (!d) { state.view = 'prepare'; renderHome(); return; }
+    var parser = window.AppData.resumeParser;
+    var isManual = d.source === 'manual';
+    navTitle.textContent = '简历信息';
+    $('navBack').style.display = 'block';
+    $('navBack').onclick = function () { state.view = 'prepare'; renderHome(); };
+
+    function options(list, current) {
+      return list.map(function (o) {
+        return '<option value="' + esc(o) + '"' + (o === current ? ' selected' : '') + '>' + esc(o) + '</option>';
+      }).join('');
+    }
+    function input(label, key, value, placeholder) {
+      return '<div class="rp-field"><label>' + label + '</label>'
+        + '<input class="rp-input" data-field="' + key + '" value="' + esc(value || '') + '" placeholder="' + esc(placeholder) + '"></div>';
+    }
+    function area(label, key, value, placeholder) {
+      return '<div class="rp-field"><label>' + label + '</label>'
+        + '<textarea class="rp-area" data-field="' + key + '" placeholder="' + esc(placeholder) + '">' + esc(value || '') + '</textarea></div>';
+    }
+    var skills = (parser.SKILL_OPTIONS || []).map(function (s) {
+      var active = (d.skills || []).indexOf(s) >= 0 ? ' active' : '';
+      return '<span class="rp-skill' + active + '" data-skill="' + esc(s) + '">' + esc(s) + '</span>';
+    }).join('');
+
+    $('page-home').innerHTML = ''
+      + '<div class="rp-page">'
+      + ' <div class="rp-top">'
+      + (d.imagePath ? '<img class="rp-image" src="' + d.imagePath + '" alt="">' : '<div class="rp-doc">文</div>')
+      + '  <span class="rp-badge">' + (isManual ? '手动填写' : '已识别') + '</span></div>'
+      + ' <div class="rp-tip"><i></i>' + (isManual ? '手动填写模式' : 'AI 已从截图中提取以下信息') + '，请核对后修改</div>'
+      + ' <div class="rp-group"><div class="rp-title">基本信息</div><div class="rp-row">'
+      + input('姓名', 'name', d.name, '请输入姓名')
+      + '<div class="rp-field"><label>性别</label><select class="rp-input" data-field="gender">' + options(parser.GENDER_OPTIONS, d.gender) + '</select></div></div>'
+      + '  <div class="rp-row">' + input('年龄', 'age', d.age, '请输入年龄') + input('手机', 'phone', d.phone, '请输入手机号') + '</div>'
+      + input('邮箱', 'email', d.email, '请输入邮箱') + '</div>'
+      + ' <div class="rp-group"><div class="rp-title">教育背景</div><div class="rp-row">'
+      + '<div class="rp-field"><label>学历</label><select class="rp-input" data-field="education">' + options(parser.EDUCATION_OPTIONS, d.education) + '</select></div>'
+      + input('工作年限', 'experienceYears', d.experienceYears, '如 3年') + '</div>'
+      + '  <div class="rp-row">' + input('学校', 'school', d.school, '请输入学校') + input('专业', 'major', d.major, '请输入专业') + '</div></div>'
+      + ' <div class="rp-group"><div class="rp-title">求职意向</div>'
+      + input('期望岗位', 'targetPosition', d.targetPosition, '请输入期望岗位') + '</div>'
+      + ' <div class="rp-group"><div class="rp-title">个人经历</div>'
+      + area('个人简介', 'summary', d.summary, '简单介绍自己')
+      + area('项目经历', 'projects', d.projects, '列出代表性项目') + '</div>'
+      + ' <div class="rp-group"><div class="rp-title">技能标签 <span class="rp-group-tip">可多选</span></div>'
+      + '  <div class="rp-skills" id="rpSkills">' + skills + '</div></div>'
+      + ' <div class="rp-notice">当前仅在本机保存，用于练习；识别结果由本地样例生成，可逐项修改。</div>'
+      + ' <div class="rp-bar"><button class="rp-btn ghost" id="rpReupload">重新上传</button>'
+      + '  <button class="rp-btn danger" id="rpDelete">删除</button>'
+      + '  <button class="rp-btn primary" id="rpConfirm">确认使用</button></div>'
+      + '</div>';
+
+    $('rpSkills').onclick = function (e) {
+      var el = e.target.closest ? e.target.closest('.rp-skill') : null;
+      if (!el) return;
+      var s = el.dataset.skill;
+      var arr = (d.skills || []).slice();
+      var idx = arr.indexOf(s);
+      if (idx >= 0) arr.splice(idx, 1); else arr.push(s);
+      d.skills = arr;
+      el.classList.toggle('active');
+    };
+    $('rpConfirm').onclick = function () {
+      document.querySelectorAll('[data-field]').forEach(function (el) { d[el.dataset.field] = el.value; });
+      if (!(d.name || '').trim()) { toast('请填写姓名'); return; }
+      d.name = d.name.trim();
+      state.resumeProfile = d;
+      state.resumeDraft = Object.assign({}, state.resumeDraft || {}, {
+        kind: 'image', name: d.name + '的简历', displayName: d.name + '的简历',
+        remark: (d.summary || '').slice(0, 200), tags: (d.skills || []).slice(), confirmed: true,
+      });
+      state.prepare.resumeName = state.resumeDraft.displayName;
+      state.prepare.resumeKind = 'image';
+      toast('简历已确认');
+      state.view = 'prepare'; renderHome();
+    };
+    $('rpReupload').onclick = function () {
+      state.resumeDraft = null; state.resumeProfile = null;
+      state.view = 'prepare'; renderHome();
+    };
+    $('rpDelete').onclick = function () {
+      showModal({
+        title: '删除简历', content: '确定删除这份简历吗？',
+        buttons: [{ text: '取消' }, { text: '删除', primary: true, onClick: function () {
+          state.resumeDraft = null; state.resumeProfile = null;
+          state.prepare.resumeName = ''; state.prepare.resumeKind = '';
+          toast('已删除'); state.view = 'prepare'; renderHome();
+        } }],
       });
     };
   }
