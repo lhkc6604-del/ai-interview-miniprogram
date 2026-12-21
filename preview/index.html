@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI 面试 · 实时预览</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="preview-banner" id="previewBanner">
+  <span class="pb-dot"></span>
+  <span class="pb-text">实时预览 · 修改源码后自动刷新</span>
+  <span class="pb-status" id="connStatus">连接中…</span>
+</div>
+
+<div class="device">
+  <div class="device-notch"></div>
+  <div class="screen">
+    <div class="statusbar">
+      <span class="sb-time">9:41</span>
+      <span class="sb-right"><span class="sb-signal">▮▮▮</span> ▰</span>
+    </div>
+    <div class="navbar" id="navbar">
+      <span class="nav-title" id="navTitle">AI面试</span>
+    </div>
+
+    <div class="viewport" id="viewport">
+      <!-- 首页 / 设置 -->
+      <section class="page" id="page-home"></section>
+      <!-- 面试 -->
+      <section class="page" id="page-interview"></section>
+      <!-- 报告 -->
+      <section class="page" id="page-report"></section>
+      <!-- 记录 -->
+      <section class="page" id="page-history"></section>
+      <!-- 我的 -->
+      <section class="page" id="page-profile"></section>
+    </div>
+
+    <!-- 自定义 tabBar -->
+    <div class="tabbar" id="tabbar">
+      <div class="tab-item" data-tab="home">
+        <img class="tab-icon" src="/mini-assets/tab-interview.png" alt="">
+        <img class="tab-icon-active" src="/mini-assets/tab-interview-active.png" alt="">
+        <span class="tab-text">面试</span>
+        <span class="tab-dot"></span>
+      </div>
+      <div class="tab-item" data-tab="history">
+        <img class="tab-icon" src="/mini-assets/tab-record.png" alt="">
+        <img class="tab-icon-active" src="/mini-assets/tab-record-active.png" alt="">
+        <span class="tab-text">记录</span>
+        <span class="tab-dot"></span>
+      </div>
+      <div class="tab-item" data-tab="profile">
+        <img class="tab-icon" src="/mini-assets/tab-user.png" alt="">
+        <img class="tab-icon-active" src="/mini-assets/tab-user-active.png" alt="">
+        <span class="tab-text">我的</span>
+        <span class="tab-dot"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="modal-mask" id="modalMask">
+  <div class="modal" id="modal">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-content" id="modalContent"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script src="generated/data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
