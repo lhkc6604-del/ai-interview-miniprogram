@@ -72,22 +72,6 @@
       </scroll-view>
     </view>
 
-    <view class="difficulty-area">
-      <view class="difficulty-label">面试难度</view>
-      <view class="difficulty-row">
-        <view
-          class="difficulty-item {{item.id === selectedDifficulty ? 'active' : ''}}"
-          wx:for="{{difficulties}}"
-          wx:key="id"
-          data-id="{{item.id}}"
-          bindtap="selectDifficulty"
-        >
-          <text class="difficulty-name">{{item.name}}</text>
-          <text class="difficulty-desc">{{item.desc}}</text>
-        </view>
-      </view>
-    </view>
-
     <button class="sheet-btn" bindtap="closePicker">确定 · {{questionCount}} 题 / 约 {{minutes}} 分钟</button>
   </view>
 </view>
