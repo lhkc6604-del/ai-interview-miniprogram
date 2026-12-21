@@ -1,6 +1,6 @@
 // 本文件由 preview/sync-data.js 自动生成，请勿手动修改。
 // 数据源：ai-interview-miniprogram/utils/*
-// 生成时间：2026-12-21T13:25:46.134Z
+// 生成时间：2026-12-21T14:00:15.713Z
 window.AppData = window.AppData || {};
 window.AppData.positions = {"groups":[{"id":"tech","name":"技术研发","icon":"</>","color":"#EEF2FF","accent":"#4F46E5","children":[{"id":"fe","name":"前端开发工程师","bank":"frontend"},{"id":"web","name":"Web 前端工程师","bank":"frontend"},{"id":"mini","name":"小程序工程师","bank":"frontend"},{"id":"full","name":"全栈工程师（前端向）","bank":"frontend"}]},{"id":"product","name":"产品设计","icon":"◈","color":"#EFF6FF","accent":"#2563EB","children":[{"id":"pm","name":"产品经理","bank":"product"},{"id":"gpm","name":"增长产品经理","bank":"product"},{"id":"bpm","name":"B 端产品经理","bank":"product"},{"id":"ur","name":"用户研究员","bank":"product"}]},{"id":"data","name":"数据智能","icon":"▤","color":"#ECFEFF","accent":"#0891B2","children":[{"id":"da","name":"数据分析师","bank":"data"},{"id":"ba","name":"商业分析师","bank":"data"},{"id":"bi","name":"BI 工程师","bank":"data"},{"id":"do","name":"数据运营","bank":"data"}]},{"id":"operation","name":"市场运营","icon":"✦","color":"#FEF3EC","accent":"#EA580C","children":[{"id":"op","name":"运营策划","bank":"operation"},{"id":"uo","name":"用户运营","bank":"operation"},{"id":"co","name":"内容运营","bank":"operation"},{"id":"go","name":"增长运营","bank":"operation"}]}]};
 
@@ -1008,7 +1008,10 @@ function parseResume(draft, callback) {
   if (hasRecognizer()) {
     // 真实识别：把草稿转成识别器需要的图片源
     var source;
-    if (draft.base64) {
+    if (Array.isArray(draft.images) && draft.images.length) {
+      // 图片型 PDF 渲染出的多页图片
+      source = { type: 'images', data: draft.images };
+    } else if (draft.base64) {
       source = { type: 'base64', data: draft.base64, mime: draft.mime || 'image/jpeg' };
     } else if (draft.path || draft.url) {
       source = { type: (draft.path ? 'path' : 'url'), data: draft.path || draft.url };
