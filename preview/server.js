@@ -64,7 +64,50 @@ function serveStatic(req, res) {
   fs.createReadStream(filePath).pipe(res);
 }
 
-const server = http.createServer(function (req, res) {
+const POSITIONS_FILE = path.join(MINI_ROOT, 'utils', 'positions.json');
+const VALID_BANKS = ['frontend', 'product', 'data', 'operation'];
+
+function jsonResponse(res, status, obj) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Access-Control-Allow-Origin': '*',
+  });
+  res.end(JSON.stringify(obj));
+}
+
+function readBody(req) {
+  return new Promise(function (resolve, reject) {
+    let data = '';
+    req.on('data', function (chunk) {
+      data += chunk;
+      if (data.length > 1024 * 1024) { reject(new Error('数据过大')); req.destroy(); }
+    });
+    req.on('end', function () { resolve(data); });
+    req.on('error', reject);
+  });
+}
+
+function validatePositions(payload) {
+  if (!payload || !Array.isArray(payload.groups)) return '缺少 groups 数组';
+  const gIds = {};
+  for (const g of payload.groups) {
+    if (!g.id || !g.name) return '大类缺少 id 或 name';
+    if (gIds[g.id]) return '大类 id 重复：' + g.id;
+    gIds[g.id] = true;
+    if (!Array.isArray(g.children)) return '大类 ' + g.name + ' 缺少 children 数组';
+    const cIds = {};
+    for (const c of g.children) {
+      if (!c.id || !c.name) return '岗位缺少 id 或 name';
+      if (cIds[c.id]) return '岗位 id 重复：' + c.id;
+      cIds[c.id] = true;
+      if (VALID_BANKS.indexOf(c.bank) < 0) return '岗位 ' + c.name + ' 的题库映射无效：' + c.bank;
+    }
+  }
+  return null;
+}
+
+const server = http.createServer(async function (req, res) {
   if (req.url.indexOf('/events') === 0) {
     res.writeHead(200, {
       'Content-Type': 'text/event-stream; charset=utf-8',
@@ -77,6 +120,38 @@ const server = http.createServer(function (req, res) {
     req.on('close', function () { clients.delete(res); });
     return;
   }
+
+  if (req.url.indexOf('/api/positions') === 0) {
+    if (req.method === 'GET') {
+      try {
+        jsonResponse(res, 200, JSON.parse(fs.readFileSync(POSITIONS_FILE, 'utf8')));
+      } catch (e) {
+        jsonResponse(res, 500, { ok: false, error: e.message });
+      }
+      return;
+    }
+    if (req.method === 'POST') {
+      try {
+        const raw = await readBody(req);
+        const payload = JSON.parse(raw);
+        const err = validatePositions(payload);
+        if (err) { jsonResponse(res, 400, { ok: false, error: err }); return; }
+        // 写入前备份
+        try { fs.copyFileSync(POSITIONS_FILE, POSITIONS_FILE + '.bak'); } catch (e) {}
+        fs.writeFileSync(POSITIONS_FILE, JSON.stringify(payload, null, 2) + '\n', 'utf8');
+        sync.build();
+        broadcast('reload', { reason: '岗位配置已更新' });
+        console.log('[api] 岗位配置已保存并推送刷新');
+        jsonResponse(res, 200, { ok: true, groups: payload.groups.length });
+      } catch (e) {
+        jsonResponse(res, 500, { ok: false, error: e.message });
+      }
+      return;
+    }
+    jsonResponse(res, 405, { ok: false, error: 'Method Not Allowed' });
+    return;
+  }
+
   serveStatic(req, res);
 });
 
