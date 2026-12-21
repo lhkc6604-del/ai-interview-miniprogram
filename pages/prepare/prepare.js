@@ -1,4 +1,5 @@
 const bank = require('../../utils/question-bank.js');
+const resumeStore = require('../../utils/resume-store.js');
 const app = getApp();
 
 Page({
@@ -16,6 +17,9 @@ Page({
     minutes: 8,
     resumeName: '',
     resumeKind: '',
+    hasSaved: false,
+    savedMeta: '',
+    savedSections: 0,
     showPicker: false,
   },
 
@@ -28,15 +32,54 @@ Page({
   },
 
   onShow: function () {
+    // 优先读取本机存档，保证下次进入无需二次上传
+    const saved = resumeStore.load();
+    if (saved) {
+      // 本地存档为准，同步回内存供面试链路使用
+      app.globalData.resumeProfile = saved.profile;
+      app.globalData.resumeDraft = Object.assign({}, saved.draft, { confirmed: true });
+      const sections = resumeStore.sectionCount(saved);
+      this.setData({
+        hasSaved: true,
+        resumeName: saved.displayName || saved.fileName || '我的简历',
+        resumeKind: saved.fileKind || 'image',
+        savedMeta: saved.confirmedAt || '已保存',
+        savedSections: sections,
+      });
+      return;
+    }
     const draft = app.globalData.resumeDraft;
     if (draft && draft.confirmed) {
       this.setData({
+        hasSaved: false,
         resumeName: draft.displayName || draft.name,
         resumeKind: draft.kind,
       });
     } else {
-      this.setData({ resumeName: '', resumeKind: '' });
+      this.setData({ hasSaved: false, resumeName: '', resumeKind: '' });
     }
+  },
+
+  // 方案 A 主按钮：直接使用已保存简历，无需再次上传
+  useSavedResume: function () {
+    const saved = resumeStore.load();
+    if (!saved) {
+      wx.showToast({ title: '未找到已保存简历', icon: 'none' });
+      return;
+    }
+    app.globalData.resumeProfile = saved.profile;
+    app.globalData.resumeDraft = Object.assign({}, saved.draft, { confirmed: true });
+    wx.showToast({ title: '已使用上次简历', icon: 'success' });
+  },
+
+  // 编辑已保存简历：进入资料页，确认后覆盖存档
+  editSavedResume: function () {
+    const saved = resumeStore.load();
+    if (saved) {
+      app.globalData.resumeProfile = saved.profile;
+      app.globalData.resumeDraft = Object.assign({}, saved.draft, { confirmed: true });
+    }
+    wx.navigateTo({ url: '/pages/resume-profile/resume-profile' });
   },
 
   openPicker: function () {
@@ -122,9 +165,20 @@ Page({
   },
 
   clearResume: function () {
-    app.globalData.resumeDraft = null;
-    app.globalData.resumeProfile = null;
-    this.setData({ resumeName: '', resumeKind: '' });
+    const that = this;
+    wx.showModal({
+      title: '删除简历',
+      content: '删除后将不再保存这份简历，下次需要重新上传。确定删除吗？',
+      confirmColor: '#c0392b',
+      success: function (res) {
+        if (!res.confirm) return;
+        resumeStore.clear();
+        app.globalData.resumeDraft = null;
+        app.globalData.resumeProfile = null;
+        that.setData({ hasSaved: false, resumeName: '', resumeKind: '', savedMeta: '', savedSections: 0 });
+        wx.showToast({ title: '已删除', icon: 'success' });
+      },
+    });
   },
 
   startInterview: function () {
