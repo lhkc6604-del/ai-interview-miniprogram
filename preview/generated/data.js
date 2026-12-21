@@ -1,6 +1,6 @@
 // 本文件由 preview/sync-data.js 自动生成，请勿手动修改。
 // 数据源：ai-interview-miniprogram/utils/*
-// 生成时间：2026-12-21T05:39:16.276Z
+// 生成时间：2026-12-21T05:51:39.377Z
 window.AppData = window.AppData || {};
 
 window.wx = window.wx || {
@@ -27,6 +27,47 @@ const POSITIONS = [
   { id: 'product', name: '产品经理', icon: '◈', desc: '需求 / 策略 / 协作', color: '#EFF6FF', accent: '#2563EB' },
   { id: 'data', name: '数据分析师', icon: '▤', desc: 'SQL / 指标 / 实验', color: '#ECFEFF', accent: '#0891B2' },
   { id: 'operation', name: '运营策划', icon: '✦', desc: '增长 / 活动 / 内容', color: '#FEF3EC', accent: '#EA580C' },
+];
+
+// 岗位两级结构：左侧大类 → 右侧具体岗位名
+// 每个具体岗位的 bank 字段指向现有题库 key，保证出题匹配
+const POSITION_GROUPS = [
+  {
+    id: 'tech', name: '技术研发', icon: '</>', color: '#EEF2FF', accent: '#4F46E5',
+    children: [
+      { id: 'fe', name: '前端开发工程师', bank: 'frontend' },
+      { id: 'web', name: 'Web 前端工程师', bank: 'frontend' },
+      { id: 'mini', name: '小程序工程师', bank: 'frontend' },
+      { id: 'full', name: '全栈工程师（前端向）', bank: 'frontend' },
+    ],
+  },
+  {
+    id: 'product', name: '产品设计', icon: '◈', color: '#EFF6FF', accent: '#2563EB',
+    children: [
+      { id: 'pm', name: '产品经理', bank: 'product' },
+      { id: 'gpm', name: '增长产品经理', bank: 'product' },
+      { id: 'bpm', name: 'B 端产品经理', bank: 'product' },
+      { id: 'ur', name: '用户研究员', bank: 'product' },
+    ],
+  },
+  {
+    id: 'data', name: '数据智能', icon: '▤', color: '#ECFEFF', accent: '#0891B2',
+    children: [
+      { id: 'da', name: '数据分析师', bank: 'data' },
+      { id: 'ba', name: '商业分析师', bank: 'data' },
+      { id: 'bi', name: 'BI 工程师', bank: 'data' },
+      { id: 'do', name: '数据运营', bank: 'data' },
+    ],
+  },
+  {
+    id: 'operation', name: '市场运营', icon: '✦', color: '#FEF3EC', accent: '#EA580C',
+    children: [
+      { id: 'op', name: '运营策划', bank: 'operation' },
+      { id: 'uo', name: '用户运营', bank: 'operation' },
+      { id: 'co', name: '内容运营', bank: 'operation' },
+      { id: 'go', name: '增长运营', bank: 'operation' },
+    ],
+  },
 ];
 
 const DIFFICULTIES = [
@@ -144,6 +185,22 @@ function findDifficulty(id) {
   return null;
 }
 
+function findGroup(id) {
+  for (let i = 0; i < POSITION_GROUPS.length; i += 1) {
+    if (POSITION_GROUPS[i].id === id) return POSITION_GROUPS[i];
+  }
+  return null;
+}
+
+function findChild(groupId, childId) {
+  const group = findGroup(groupId);
+  if (!group) return null;
+  for (let i = 0; i < group.children.length; i += 1) {
+    if (group.children[i].id === childId) return group.children[i];
+  }
+  return null;
+}
+
 function getQuestions(positionId, difficultyId) {
   const group = QUESTION_BANK[positionId] && QUESTION_BANK[positionId][difficultyId];
   if (!group || !group.length) return [];
@@ -163,9 +220,12 @@ function getQuestions(positionId, difficultyId) {
 
 window.AppData.bank = {
   POSITIONS: POSITIONS,
+  POSITION_GROUPS: POSITION_GROUPS,
   DIFFICULTIES: DIFFICULTIES,
   findPosition: findPosition,
   findDifficulty: findDifficulty,
+  findGroup: findGroup,
+  findChild: findChild,
   getQuestions: getQuestions,
 };
 
