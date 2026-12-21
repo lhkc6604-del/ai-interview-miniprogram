@@ -9,7 +9,7 @@
     <view class="main-text">
       <text class="main-title">选择岗位</text>
       <text class="main-desc">必选 · 决定出题方向</text>
-      <text class="main-value {{selectedPositionName ? 'chosen' : ''}}">{{selectedPositionName || '前端 / 产品 / 数据 / 运营'}}</text>
+      <text class="main-value {{selectedPositionName ? 'chosen' : ''}}">{{selectedPositionName || '技术研发 / 产品设计 / 数据智能 / 市场运营'}}</text>
     </view>
     <view class="main-arrow">›</view>
   </view>
@@ -45,37 +45,59 @@
 <view class="picker-mask" wx:if="{{showPicker}}" bindtap="closePicker">
   <view class="picker-sheet" catchtap="noop">
     <view class="picker-head">
-      <text class="picker-title">选择岗位</text>
+      <text class="picker-title">选择面试岗位</text>
       <text class="picker-close" bindtap="closePicker">✕</text>
     </view>
 
-    <view class="section-label">面试岗位 · 必选</view>
-    <view class="position-grid">
-      <view
-        class="position-card {{item.id === selectedPosition ? 'active' : ''}}"
-        wx:for="{{positions}}"
-        wx:key="id"
-        data-id="{{item.id}}"
-        bindtap="selectPosition"
-      >
-        <view class="position-icon" style="background: {{item.color}}; color: {{item.accent}};">{{item.icon}}</view>
-        <text class="position-name">{{item.name}}</text>
-        <text class="position-desc">{{item.desc}}</text>
-        <view class="position-check" wx:if="{{item.id === selectedPosition}}">✓</view>
+    <view class="picked-row">
+      <text class="picked-label">已选岗位（{{selectedPositionName ? '1' : '0'}}/1）</text>
+      <view class="picked-tag" wx:if="{{selectedPositionName}}">
+        <text>{{selectedPositionName}}</text>
+        <text class="picked-x" bindtap="clearPicked">×</text>
       </view>
     </view>
 
-    <view class="section-label">面试难度</view>
-    <view class="difficulty-row">
-      <view
-        class="difficulty-item {{item.id === selectedDifficulty ? 'active' : ''}}"
-        wx:for="{{difficulties}}"
-        wx:key="id"
-        data-id="{{item.id}}"
-        bindtap="selectDifficulty"
-      >
-        <text class="difficulty-name">{{item.name}}</text>
-        <text class="difficulty-desc">{{item.desc}}</text>
+    <view class="two-col">
+      <scroll-view scroll-y class="group-col">
+        <view
+          class="group-item {{item.id === activeGroupId ? 'active' : ''}}"
+          wx:for="{{groups}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="selectGroup"
+        >
+          <text class="group-name">{{item.name}}</text>
+          <view class="group-badge" wx:if="{{item.id === selectedGroupId}}">1</view>
+        </view>
+      </scroll-view>
+
+      <scroll-view scroll-y class="child-col">
+        <view
+          class="child-item {{item.id === selectedChildId && activeGroupId === selectedGroupId ? 'active' : ''}}"
+          wx:for="{{activeChildren}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="selectChild"
+        >
+          <text class="child-name">{{item.name}}</text>
+          <view class="child-check" wx:if="{{item.id === selectedChildId && activeGroupId === selectedGroupId}}">✓</view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <view class="difficulty-area">
+      <view class="difficulty-label">面试难度</view>
+      <view class="difficulty-row">
+        <view
+          class="difficulty-item {{item.id === selectedDifficulty ? 'active' : ''}}"
+          wx:for="{{difficulties}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="selectDifficulty"
+        >
+          <text class="difficulty-name">{{item.name}}</text>
+          <text class="difficulty-desc">{{item.desc}}</text>
+        </view>
       </view>
     </view>
 
