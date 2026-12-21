@@ -23,7 +23,7 @@ Page({
       sections: parser.buildSections(profile),
       isManual: profile.source === 'manual',
       imagePath: profile.imagePath || '',
-      sourceTip: profile.source === 'manual' ? '手动填写模式' : 'AI 已从简历中提取以下板块',
+      sourceTip: profile.source === 'manual' ? '手动填写模式' : 'AI 已按简历原文提取以下大项',
     });
   },
 
@@ -62,17 +62,15 @@ Page({
 
   confirmUse: function () {
     const profile = Object.assign({}, app.globalData.resumeProfile || this.data.profile);
-    if (!(profile.name || '').trim()) {
-      wx.showToast({ title: '请先在「基本信息」填写姓名', icon: 'none' });
-      return;
-    }
-    profile.name = profile.name.trim();
+    // 兼容真实大项结构：姓名不是必填，缺失时用通用名，不阻断确认
+    const displayName = (profile.name || '').trim() || '我的简历';
+    profile.name = displayName;
     app.globalData.resumeProfile = profile;
 
     const draft = Object.assign({}, app.globalData.resumeDraft || {}, {
       kind: 'image',
-      name: profile.name + '的简历',
-      displayName: profile.name + '的简历',
+      name: displayName + '的简历',
+      displayName: displayName + '的简历',
       remark: (profile.summary || '').slice(0, 200),
       tags: (profile.skills || []).slice(),
       confirmed: true,
