@@ -174,7 +174,7 @@ Page({
       return;
     }
     wx.navigateTo({
-      url: '/pages/interview/interview?position=' + this.data.selectedBank
+      url: '/pages/voice-interview/voice-interview?position=' + this.data.selectedBank
         + '&difficulty=' + this.data.selectedDifficulty
         + '&label=' + encodeURIComponent(this.data.selectedPositionName),
     });
