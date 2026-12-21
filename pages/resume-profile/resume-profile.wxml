@@ -3,8 +3,8 @@
     <image wx:if="{{imagePath}}" class="top-image" src="{{imagePath}}" mode="aspectFit"></image>
     <view wx:else class="top-doc">
       <view class="top-doc-icon">文</view>
-      <text class="top-doc-name">简历截图</text>
-      <text class="top-doc-hint">点击预览原图</text>
+      <text class="top-doc-name">简历文档</text>
+      <text class="top-doc-hint">已提取文字内容</text>
     </view>
     <view class="top-badge">{{isManual ? '手动填写' : (profile.recognizedBy === 'mock' ? '演示数据' : 'AI 已识别')}}</view>
   </view>
