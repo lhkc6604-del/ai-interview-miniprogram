@@ -19,6 +19,7 @@
       selectedBank: '',
       difficulty: 'basic',
       resumeName: '',
+      resumeKind: '',
       showPicker: false,
     },
     // 面试运行时
@@ -242,12 +243,19 @@
       + '  <div class="main-text"><span class="main-title">选择岗位</span><span class="main-desc">必选 · 决定出题方向</span>'
       + '   <span class="main-value' + (p.selectedPositionName ? ' chosen' : '') + '">' + (p.selectedPositionName ? esc(p.selectedPositionName) : '技术研发 / 产品设计 / 数据智能 / 市场运营') + '</span></div>'
       + '  <span class="main-arrow">›</span></div>'
-      + ' <div class="resume-card" id="resumeCard">'
-      + '  <div class="resume-icon">↑</div>'
-      + '  <div class="resume-text"><span class="resume-title">' + (p.resumeName ? '简历已选择' : '上传简历') + '</span>'
-      + '   <span class="resume-desc' + (p.resumeName ? ' file' : '') + '">' + (p.resumeName ? esc(p.resumeName) : '支持微信文件 / PDF / 截图') + '</span></div>'
-      + '  <span class="optional-tag">可选</span>'
-      + '  ' + (p.resumeName ? '<span class="resume-del" id="resumeDel">×</span>' : '')
+      + ' <div class="resume-row">'
+      + '  <div class="resume-card" id="resumeFileCard">'
+      + '   ' + (p.resumeKind === 'file' ? '<span class="resume-del" id="resumeFileDel">×</span>' : '')
+      + '   <div class="resume-icon resume-icon-file">文</div>'
+      + '   <div class="resume-text"><span class="resume-title">上传文件</span>'
+      + '    <span class="resume-desc' + (p.resumeKind === 'file' ? ' file' : '') + '">' + (p.resumeKind === 'file' ? esc(p.resumeName) : 'PDF / Word / TXT') + '</span></div>'
+      + '  </div>'
+      + '  <div class="resume-card" id="resumeImageCard">'
+      + '   ' + (p.resumeKind === 'image' ? '<span class="resume-del" id="resumeImageDel">×</span>' : '')
+      + '   <div class="resume-icon resume-icon-image">图</div>'
+      + '   <div class="resume-text"><span class="resume-title">上传截图</span>'
+      + '    <span class="resume-desc' + (p.resumeKind === 'image' ? ' file' : '') + '">' + (p.resumeKind === 'image' ? esc(p.resumeName) : '相册 / 拍照') + '</span></div>'
+      + '  </div>'
       + ' </div>'
       + ' <input type="file" id="resumeInput" accept=".pdf,.doc,.docx,.txt" style="display:none">'
       + ' <input type="file" id="resumeImageInput" accept="image/*" style="display:none">'
@@ -260,28 +268,20 @@
       p.activeGroup = p.selectedGroupId || p.activeGroup;
       p.showPicker = true; renderPrepare();
     };
-    $('resumeCard').onclick = function () {
-      showModal({
-        title: '上传简历',
-        content: '选择文件来源（当前仅记录文件名，解析功能下一阶段接入）',
-        buttons: [
-          { text: '取消' },
-          { text: '文件 / PDF', primary: true, onClick: function () { $('resumeInput').click(); } },
-          { text: '截图 / 图片', onClick: function () { $('resumeImageInput').click(); } },
-        ],
-      });
-    };
+    $('resumeFileCard').onclick = function () { $('resumeInput').click(); };
+    $('resumeImageCard').onclick = function () { $('resumeImageInput').click(); };
     $('resumeInput').onchange = function (e) {
       var f = e.target.files && e.target.files[0];
-      if (f) { p.resumeName = f.name; renderPrepare(); toast('简历已选择'); }
+      if (f) { p.resumeName = f.name; p.resumeKind = 'file'; renderPrepare(); toast('简历已选择'); }
       e.target.value = '';
     };
     $('resumeImageInput').onchange = function (e) {
       var f = e.target.files && e.target.files[0];
-      if (f) { p.resumeName = f.name; renderPrepare(); toast('截图已选择'); }
+      if (f) { p.resumeName = f.name; p.resumeKind = 'image'; renderPrepare(); toast('截图已选择'); }
       e.target.value = '';
     };
-    if ($('resumeDel')) $('resumeDel').onclick = function (e) { e.stopPropagation(); p.resumeName = ''; renderPrepare(); };
+    if ($('resumeFileDel')) $('resumeFileDel').onclick = function (e) { e.stopPropagation(); p.resumeName = ''; p.resumeKind = ''; renderPrepare(); };
+    if ($('resumeImageDel')) $('resumeImageDel').onclick = function (e) { e.stopPropagation(); p.resumeName = ''; p.resumeKind = ''; renderPrepare(); };
     $('prepareBack').onclick = function () { state.view = 'home'; renderHome(); };
     $('btnPrepareStart').onclick = function () {
       if (!p.selectedBank) { p.showPicker = true; renderPrepare(); toast('请先选择岗位'); return; }
