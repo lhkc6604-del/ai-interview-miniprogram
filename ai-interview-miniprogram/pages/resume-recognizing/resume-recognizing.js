@@ -59,12 +59,22 @@ Page({
       that.setData({ tip: tips[tipIndex] });
     }, 460);
 
-    // PDF/文档先提取文字，再统一走 parseResume（图片链路无需此步）
-    const runParse = function () {
+    // isTextDoc=true 表示当前走文本链路（PDF 文字层），质量不达标时小程序无法转图片，引导改传截图
+    const runParse = function (isTextDoc) {
       parser.parseResume(draft, function (err, profile, meta) {
         that.clearTimers();
         if (err) {
           that.setData({ phase: 'failed', failReason: that.mapError(err) });
+          return;
+        }
+        // 质量校验：只提到空标题/极少内容时，不展示空结果，给出可操作的提示
+        if (parser.isProfileUsable && !parser.isProfileUsable(profile)) {
+          that.setData({
+            phase: 'failed',
+            failReason: isTextDoc
+              ? '这份 PDF 的文字层无法读取正文。请用手机截图后上传截图，识别效果一样。'
+              : '没能从简历里读出有效内容，请上传更清晰的 PDF 或截图。',
+          });
           return;
         }
         const result = Object.assign({}, profile, {
@@ -103,11 +113,11 @@ Page({
           }
           draft.text = text;
           app.globalData.resumeDraft = draft;
-          runParse();
+          runParse(true);
         }
       );
     } else {
-      runParse();
+      runParse(false);
     }
   },
 
