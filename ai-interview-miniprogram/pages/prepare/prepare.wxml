@@ -1,0 +1,84 @@
+<view class="prepare-page">
+  <view class="head">
+    <text class="title">开始模拟面试</text>
+    <text class="subtitle">选好岗位就能开口练习，简历可以稍后再补。</text>
+  </view>
+
+  <view class="main-card" bindtap="openPicker">
+    <view class="main-icon">◎</view>
+    <view class="main-text">
+      <text class="main-title">选择岗位</text>
+      <text class="main-desc">必选 · 决定出题方向</text>
+      <text class="main-value {{selectedPositionName ? 'chosen' : ''}}">{{selectedPositionName || '前端 / 产品 / 数据 / 运营'}}</text>
+    </view>
+    <view class="main-arrow">›</view>
+  </view>
+
+  <view class="resume-card" bindtap="chooseResume">
+    <view class="resume-icon">↑</view>
+    <view class="resume-text">
+      <text class="resume-title">{{resumeName ? '简历已上传' : '上传简历'}}</text>
+      <text class="resume-desc {{resumeName ? 'file' : ''}}">{{resumeName || '让题目更贴合你'}}</text>
+    </view>
+    <text class="optional-tag">可选</text>
+    <view class="resume-del" wx:if="{{resumeName}}" catchtap="clearResume">×</view>
+  </view>
+
+  <view class="resume-note">
+    <text>简历解析与定制出题将在下一阶段接入，当前仅记录文件名。</text>
+  </view>
+
+  <view class="info-card">
+    <view class="info-icon">✧</view>
+    <view class="info-content">
+      <text class="info-title">本场面试</text>
+      <text class="info-text">{{questionCount}} 道精选题目 · 约 {{minutes}} 分钟 · 对话式作答</text>
+      <text class="info-text">AI 追问 + 即时多维评分报告</text>
+    </view>
+  </view>
+
+  <view class="bottom-bar">
+    <button class="primary-btn" bindtap="startInterview">开始模拟面试 →</button>
+  </view>
+</view>
+
+<view class="picker-mask" wx:if="{{showPicker}}" bindtap="closePicker">
+  <view class="picker-sheet" catchtap="noop">
+    <view class="picker-head">
+      <text class="picker-title">选择岗位</text>
+      <text class="picker-close" bindtap="closePicker">✕</text>
+    </view>
+
+    <view class="section-label">面试岗位 · 必选</view>
+    <view class="position-grid">
+      <view
+        class="position-card {{item.id === selectedPosition ? 'active' : ''}}"
+        wx:for="{{positions}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="selectPosition"
+      >
+        <view class="position-icon" style="background: {{item.color}}; color: {{item.accent}};">{{item.icon}}</view>
+        <text class="position-name">{{item.name}}</text>
+        <text class="position-desc">{{item.desc}}</text>
+        <view class="position-check" wx:if="{{item.id === selectedPosition}}">✓</view>
+      </view>
+    </view>
+
+    <view class="section-label">面试难度</view>
+    <view class="difficulty-row">
+      <view
+        class="difficulty-item {{item.id === selectedDifficulty ? 'active' : ''}}"
+        wx:for="{{difficulties}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="selectDifficulty"
+      >
+        <text class="difficulty-name">{{item.name}}</text>
+        <text class="difficulty-desc">{{item.desc}}</text>
+      </view>
+    </view>
+
+    <button class="sheet-btn" bindtap="closePicker">确定 · {{questionCount}} 题 / 约 {{minutes}} 分钟</button>
+  </view>
+</view>
