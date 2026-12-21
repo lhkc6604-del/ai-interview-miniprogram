@@ -245,18 +245,21 @@
       + '  <div class="main-text"><span class="main-title">选择岗位</span><span class="main-desc">必选 · 决定出题方向</span>'
       + '   <span class="main-value' + (p.selectedPositionName ? ' chosen' : '') + '">' + (p.selectedPositionName ? esc(p.selectedPositionName) : '技术研发 / 产品设计 / 数据智能 / 市场运营') + '</span></div>'
       + '  <span class="main-arrow">›</span></div>'
-      + ' <div class="resume-row">'
-      + '  <div class="resume-card" id="resumeFileCard">'
-      + '   ' + (p.resumeKind === 'file' ? '<span class="resume-del" id="resumeFileDel">×</span>' : '')
-      + '   <div class="resume-icon resume-icon-file">文</div>'
+      + ' <div class="resume-card">'
+      + '  <div class="resume-entry" id="resumeFileCard">'
+      + '   <div class="resume-icon">文</div>'
       + '   <div class="resume-text"><span class="resume-title">上传文件</span>'
       + '    <span class="resume-desc' + (p.resumeKind === 'file' ? ' file' : '') + '">' + (p.resumeKind === 'file' ? esc(p.resumeName) : '从微信聊天选择') + '</span></div>'
+      + '   ' + (p.resumeKind === 'file' ? '<span class="resume-del" id="resumeFileDel">×</span>' : '')
+      + '   <span class="resume-arrow">›</span>'
       + '  </div>'
-      + '  <div class="resume-card" id="resumeImageCard">'
-      + '   ' + (p.resumeKind === 'image' ? '<span class="resume-del" id="resumeImageDel">×</span>' : '')
-      + '   <div class="resume-icon resume-icon-image">图</div>'
+      + '  <div class="resume-divider"></div>'
+      + '  <div class="resume-entry" id="resumeImageCard">'
+      + '   <div class="resume-icon">图</div>'
       + '   <div class="resume-text"><span class="resume-title">上传截图</span>'
       + '    <span class="resume-desc' + (p.resumeKind === 'image' ? ' file' : '') + '">' + (p.resumeKind === 'image' ? esc(p.resumeName) : '从相册选择') + '</span></div>'
+      + '   ' + (p.resumeKind === 'image' ? '<span class="resume-del" id="resumeImageDel">×</span>' : '')
+      + '   <span class="resume-arrow">›</span>'
       + '  </div>'
       + ' </div>'
       + ' <input type="file" id="resumeInput" accept=".pdf,.doc,.docx,.txt" style="display:none">'
