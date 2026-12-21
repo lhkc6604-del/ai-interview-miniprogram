@@ -3,387 +3,886 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>岗位管理后台 · AI 模拟面试</title>
+<title>AI 面试小程序后台</title>
 <style>
-  :root {
-    --green-900:#0B3D2E; --green-800:#10513B; --green-700:#17704F;
-    --grass:#34C759; --grass-soft:#E8F7ED; --ink:#16241E; --muted:#6B7B73;
-    --line:#E3EAE6; --bg:#F4F7F5; --card:#FFFFFF; --danger:#D64545; --danger-soft:#FDECEC;
-    --shadow:0 6px 24px rgba(16,81,59,.08); --radius:14px;
+  :root{
+    --g900:#0B3D2E;--g800:#10513B;--g700:#17704F;--grass:#34C759;--grass-soft:#E8F7ED;
+    --ink:#16241E;--muted:#6B7B73;--line:#E3EAE6;--bg:#F4F7F5;--card:#FFF;
+    --danger:#D64545;--danger-soft:#FDECEC;--amber:#D97706;--amber-soft:#FEF3E2;
+    --blue:#2563EB;--blue-soft:#EFF6FF;--shadow:0 6px 24px rgba(16,81,59,.07);--radius:14px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
     background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .app{display:flex;min-height:100vh}
 
-  /* ---- 顶栏 ---- */
-  .topbar{position:sticky;top:0;z-index:50;background:var(--green-900);color:#fff;
-    display:flex;align-items:center;gap:16px;padding:0 28px;height:62px;
-    box-shadow:0 2px 12px rgba(11,61,46,.25)}
-  .brand{display:flex;align-items:center;gap:11px;font-size:16px;font-weight:700;letter-spacing:.3px}
-  .brand .logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--grass),#28a06a);
-    display:flex;align-items:center;justify-content:center;font-size:16px}
-  .brand .sub{font-size:11px;font-weight:500;color:#A9D8BE;background:rgba(255,255,255,.1);
-    padding:2px 8px;border-radius:20px;margin-left:2px}
+  /* 侧边栏 */
+  .sidebar{width:260px;flex-shrink:0;background:var(--g900);color:#fff;display:flex;flex-direction:column;
+    position:sticky;top:0;height:100vh}
+  .sb-brand{display:flex;align-items:center;gap:11px;padding:22px 20px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
+  .sb-brand .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--grass),#28a06a);
+    display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+  .sb-brand .t{font-size:15px;font-weight:700;letter-spacing:.3px}
+  .sb-brand .s{font-size:10.5px;color:#A9D8BE;margin-top:2px}
+  .sb-menu{flex:1;overflow-y:auto;padding:14px 12px}
+  .nav-item{display:flex;align-items:center;gap:11px;padding:10px 11px;border-radius:10px;cursor:pointer;
+    margin-bottom:3px;transition:.15s;color:#C8DED2}
+  .nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
+  .nav-item.active{background:var(--grass);color:#06351F;box-shadow:0 4px 14px rgba(52,199,89,.25)}
+  .nav-ico{width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+  .nav-txt{flex:1;min-width:0}
+  .nav-txt .n{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .nav-txt .d{font-size:10px;opacity:.62;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pri{font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;letter-spacing:.3px}
+  .pri.p0{background:rgba(52,199,89,.22);color:#7BE29E}
+  .pri.p1{background:rgba(37,99,235,.28);color:#93B8FF}
+  .nav-item.active .pri.p0{background:rgba(6,53,31,.18);color:#06351F}
+  .nav-item.active .pri.p1{background:rgba(6,53,31,.18);color:#06351F}
+  .sb-foot{padding:13px 20px;border-top:1px solid rgba(255,255,255,.1);font-size:11px;color:#8FB9A3}
+  .sb-foot a{color:#A9D8BE;text-decoration:none}
+
+  /* 主区 */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{height:60px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;
+    gap:14px;padding:0 30px;position:sticky;top:0;z-index:30}
+  .crumb{font-size:13px;color:var(--muted)}
+  .crumb b{color:var(--ink)}
+  .crumb .pri{margin-left:6px}
   .topbar .spacer{flex:1}
-  .dirty-tag{font-size:12px;color:#FFE08A;display:none;align-items:center;gap:6px}
+  .dirty-tag{font-size:12px;color:var(--amber);display:none;align-items:center;gap:6px;background:var(--amber-soft);padding:5px 11px;border-radius:20px}
   .dirty-tag.show{display:flex}
-  .dirty-tag .dot{width:7px;height:7px;border-radius:50%;background:#FFC94D}
-  .btn{border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;
-    padding:9px 16px;border-radius:9px;transition:.15s;white-space:nowrap}
-  .btn-ghost{background:rgba(255,255,255,.12);color:#fff}
-  .btn-ghost:hover{background:rgba(255,255,255,.2)}
+  .btn{border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;padding:9px 16px;border-radius:9px;transition:.15s;white-space:nowrap}
+  .btn-ghost{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--g700);color:var(--g700)}
   .btn-primary{background:var(--grass);color:#06351F}
   .btn-primary:hover{background:#2db54e}
-  .btn-primary:disabled{background:#7fae8d;color:#e8f3ec;cursor:not-allowed}
+  .btn-line{background:#fff;color:var(--muted);border:1px solid var(--line)}
+  .btn-line:hover{border-color:var(--muted)}
+  .btn-solid{background:var(--g700);color:#fff}
+  .btn-solid:hover{background:var(--g800)}
+  .btn-solid.danger{background:var(--danger)}
+  .btn-sm{padding:6px 12px;font-size:12px}
 
-  /* ---- 主体 ---- */
-  .wrap{max-width:1180px;margin:0 auto;padding:30px 28px 80px}
-  .head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
-  .head h1{font-size:24px;color:var(--green-900);letter-spacing:.3px}
-  .head p{color:var(--muted);font-size:13px;margin-top:5px}
-  .summary{display:flex;gap:10px}
-  .chip{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;
-    font-size:12px;color:var(--muted)}
-  .chip b{color:var(--green-700);font-size:15px;margin-right:4px}
+  .content{padding:28px 30px;max-width:1440px;width:100%;margin:0 auto}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px;gap:16px}
+  .page-head h1{font-size:23px;color:var(--g900);letter-spacing:.3px}
+  .page-head p{color:var(--muted);font-size:13px;margin-top:5px}
+  .page-actions{display:flex;gap:10px;flex-shrink:0;flex-wrap:wrap}
 
-  /* ---- 大类卡片 ---- */
-  .groups{display:flex;flex-direction:column;gap:18px}
-  .group-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
-    box-shadow:var(--shadow);overflow:hidden}
-  .g-head{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--line)}
-  .g-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;
-    font-weight:700;font-size:16px;flex-shrink:0;font-family:ui-monospace,Menlo,Consolas,monospace}
-  .g-meta{flex:1;min-width:0}
-  .g-name{font-size:16px;font-weight:700;color:var(--ink)}
-  .g-id{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace;margin-top:2px}
-  .g-count{font-size:12px;color:var(--muted);background:var(--bg);padding:4px 10px;border-radius:20px}
-  .g-actions{display:flex;gap:8px}
-  .icon-btn{border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;
-    width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;
-    font-size:14px;transition:.15s}
-  .icon-btn:hover{border-color:var(--green-700);color:var(--green-700)}
-  .icon-btn.danger:hover{border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;margin-bottom:20px}
+  .stat-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .stat-card .lab{font-size:12px;color:var(--muted)}
+  .stat-card .num{font-size:29px;font-weight:700;color:var(--g900);margin-top:7px;letter-spacing:-1px}
+  .stat-card .delta{font-size:11px;margin-top:5px;color:var(--muted)}
+  .stat-card .delta.up{color:var(--grass)}
+  .stat-card .ic{float:right;width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;background:var(--grass-soft)}
 
-  /* ---- 岗位表格 ---- */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:18px;overflow:hidden}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;padding:15px 20px;border-bottom:1px solid var(--line)}
+  .panel-head h3{font-size:15px;color:var(--g900)}
+  .panel-head .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .panel-body{padding:20px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:1000px){.grid-2{grid-template-columns:1fr}}
+
+  .chart{display:flex;align-items:flex-end;gap:10px;height:170px;padding:10px 4px 0}
+  .bar-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;height:100%;justify-content:flex-end}
+  .bar{width:100%;max-width:44px;background:linear-gradient(180deg,var(--grass),#28a06a);border-radius:6px 6px 0 0;min-height:4px;transition:.3s}
+  .bar.alt{background:linear-gradient(180deg,#5B8DEF,#2563EB)}
+  .bar-lbl{font-size:11px;color:var(--muted)}
+  .chart-legend{display:flex;gap:18px;margin-top:12px;font-size:12px;color:var(--muted)}
+  .legend-dot{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:-1px}
+
   table{width:100%;border-collapse:collapse}
-  th{text-align:left;font-size:11px;color:var(--muted);font-weight:600;padding:10px 20px;
-    background:#FAFCFB;border-bottom:1px solid var(--line);letter-spacing:.3px}
-  td{padding:11px 20px;border-bottom:1px solid #F0F4F2;font-size:13px;vertical-align:middle}
+  th{text-align:left;font-size:11px;color:var(--muted);font-weight:600;padding:11px 16px;background:#FAFCFB;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:11px 16px;border-bottom:1px solid #F0F4F2;font-size:13px;vertical-align:middle}
   tbody tr:last-child td{border-bottom:none}
   tbody tr:hover{background:#FBFEFC}
-  .cell-id{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--muted);font-size:12px}
-  .bank-tag{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:6px}
-  .row-actions{display:flex;gap:6px;justify-content:flex-end}
-  .mini-btn{border:none;background:none;cursor:pointer;color:var(--green-700);font-size:12px;font-weight:600;padding:3px 6px;border-radius:6px}
+  .cell-id{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--muted);font-size:11px}
+  .avatar{width:30px;height:30px;border-radius:50%;background:var(--grass-soft);color:var(--g700);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;margin-right:8px;vertical-align:middle}
+  .tag{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:6px;white-space:nowrap}
+  .tag.green{background:var(--grass-soft);color:var(--g700)}
+  .tag.amber{background:var(--amber-soft);color:var(--amber)}
+  .tag.blue{background:var(--blue-soft);color:var(--blue)}
+  .tag.red{background:var(--danger-soft);color:var(--danger)}
+  .tag.gray{background:var(--bg);color:var(--muted)}
+  .score{font-weight:700;font-size:14px}
+  .score.high{color:var(--grass)}.score.mid{color:var(--amber)}.score.low{color:var(--danger)}
+  .row-actions{display:flex;gap:5px;justify-content:flex-end}
+  .mini-btn{border:none;background:none;cursor:pointer;color:var(--g700);font-size:12px;font-weight:600;padding:3px 7px;border-radius:6px;white-space:nowrap}
   .mini-btn:hover{background:var(--grass-soft)}
   .mini-btn.danger{color:var(--danger)}
   .mini-btn.danger:hover{background:var(--danger-soft)}
-  .add-row td{padding:10px 20px;background:#FAFCFB}
-  .link-add{border:1px dashed #B9D4C5;background:#fff;color:var(--green-700);cursor:pointer;
-    font-size:12px;font-weight:600;padding:6px 14px;border-radius:8px;transition:.15s}
-  .link-add:hover{background:var(--grass-soft);border-color:var(--grass)}
-  .empty{padding:18px 20px;color:var(--muted);font-size:12px;text-align:center}
+  .empty{padding:34px 20px;color:var(--muted);font-size:13px;text-align:center}
 
-  /* ---- 新增大类 ---- */
-  .add-group{width:100%;border:2px dashed #BFD8C9;background:transparent;color:var(--green-700);
-    font-size:14px;font-weight:700;padding:18px;border-radius:var(--radius);cursor:pointer;transition:.15s}
+  .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .search{border:1px solid var(--line);border-radius:9px;padding:9px 13px;font-size:13px;font-family:inherit;outline:none;min-width:220px;background:#fff}
+  .search:focus{border-color:var(--grass);box-shadow:0 0 0 3px var(--grass-soft)}
+  .select{border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:13px;font-family:inherit;background:#fff;outline:none;cursor:pointer}
+  .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:18px}
+  .tab{padding:10px 16px;cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+  .tab:hover{color:var(--g700)}
+  .tab.active{color:var(--g700);border-bottom-color:var(--grass)}
+
+  /* 岗位卡片 */
+  .groups{display:flex;flex-direction:column;gap:14px}
+  .group-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .g-head{display:flex;align-items:center;gap:13px;padding:13px 18px;border-bottom:1px solid var(--line);background:#FCFEFD}
+  .g-icon{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;flex-shrink:0;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .g-meta{flex:1;min-width:0}
+  .g-name{font-size:14px;font-weight:700}
+  .g-id{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace;margin-top:2px}
+  .g-count{font-size:12px;color:var(--muted);background:var(--bg);padding:4px 10px;border-radius:20px}
+  .icon-btn{border:1px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;width:29px;height:29px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;transition:.15s}
+  .icon-btn:hover{border-color:var(--g700);color:var(--g700)}
+  .icon-btn.danger:hover{border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}
+  .link-add{border:1px dashed #B9D4C5;background:#fff;color:var(--g700);cursor:pointer;font-size:12px;font-weight:600;padding:6px 14px;border-radius:8px}
+  .link-add:hover{background:var(--grass-soft);border-color:var(--grass)}
+  .add-group{width:100%;border:2px dashed #BFD8C9;background:transparent;color:var(--g700);font-size:14px;font-weight:700;padding:14px;border-radius:var(--radius);cursor:pointer;transition:.15s}
   .add-group:hover{background:var(--grass-soft);border-color:var(--grass)}
 
-  /* ---- 弹窗 ---- */
-  .mask{position:fixed;inset:0;background:rgba(9,30,22,.5);display:none;align-items:center;justify-content:center;
-    z-index:100;padding:20px;backdrop-filter:blur(2px)}
+  /* 题库 tab */
+  .subtabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+  .subtab{padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:12px;font-weight:600;color:var(--muted)}
+  .subtab.active{background:var(--g700);color:#fff;border-color:var(--g700)}
+  .diff-tabs{display:flex;gap:7px;margin-bottom:12px}
+  .diff-tab{padding:5px 13px;border-radius:20px;background:var(--bg);cursor:pointer;font-size:12px;color:var(--muted)}
+  .diff-tab.active{background:var(--grass-soft);color:var(--g700);font-weight:600}
+  .q-text{max-width:480px;line-height:1.5}
+  .kw{display:inline-block;font-size:10px;background:var(--bg);color:var(--muted);padding:2px 6px;border-radius:4px;margin:2px 3px 0 0}
+
+  /* 配置卡 */
+  .cfg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:15px}
+  .cfg-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:17px;box-shadow:var(--shadow)}
+  .cfg-card .top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+  .cfg-card h4{font-size:14px;color:var(--g900)}
+  .cfg-card .hint{font-size:11px;color:var(--muted);margin-top:3px}
+  .cfg-field{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid #F0F4F2;font-size:12px}
+  .cfg-field:last-child{border-bottom:none}
+  .cfg-field .k{color:var(--muted)}
+  .cfg-field .v{font-weight:600;text-align:right;max-width:62%;word-break:break-all}
+  .switch{width:37px;height:21px;border-radius:20px;background:#CBD5D0;position:relative;cursor:pointer;transition:.2s;flex-shrink:0}
+  .switch.on{background:var(--grass)}
+  .switch i{position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .switch.on i{left:18px}
+
+  /* 漏斗 */
+  .funnel{display:flex;flex-direction:column;gap:8px}
+  .fstep{display:flex;align-items:center;gap:14px}
+  .fstep .fl{width:90px;font-size:12px;color:var(--muted);text-align:right;flex-shrink:0}
+  .fstep .fbar{height:34px;border-radius:7px;background:linear-gradient(90deg,var(--g700),var(--grass));display:flex;align-items:center;padding:0 12px;color:#fff;font-size:12px;font-weight:600;min-width:60px}
+  .fstep .fc{font-size:13px;font-weight:700;color:var(--g900)}
+  .fstep .fr{font-size:11px;color:var(--muted)}
+
+  /* 弹窗 */
+  .mask{position:fixed;inset:0;background:rgba(9,30,22,.5);display:none;align-items:center;justify-content:center;z-index:100;padding:20px;backdrop-filter:blur(2px)}
   .mask.show{display:flex}
-  .modal{background:#fff;width:440px;max-width:100%;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);
-    animation:pop .18s ease-out}
+  .modal{background:#fff;width:480px;max-width:100%;max-height:88vh;overflow-y:auto;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.25);animation:pop .18s ease-out}
+  .modal.wide{width:660px}
   @keyframes pop{from{transform:translateY(10px) scale(.98);opacity:0}to{transform:none;opacity:1}}
   .m-head{padding:20px 22px 0}
-  .m-head h3{font-size:17px;color:var(--green-900)}
+  .m-head h3{font-size:17px;color:var(--g900)}
   .m-head p{font-size:12px;color:var(--muted);margin-top:3px}
   .m-body{padding:18px 22px}
-  .field{margin-bottom:14px}
+  .field{margin-bottom:13px}
   .field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
-  .field input,.field select{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;
-    font-size:13px;font-family:inherit;color:var(--ink);background:#fff;outline:none;transition:.15s}
-  .field input:focus,.field select:focus{border-color:var(--grass);box-shadow:0 0 0 3px var(--grass-soft)}
+  .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;font-size:13px;font-family:inherit;color:var(--ink);background:#fff;outline:none;transition:.15s}
+  .field textarea{resize:vertical;min-height:80px;line-height:1.5}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--grass);box-shadow:0 0 0 3px var(--grass-soft)}
   .field input:disabled{background:#F6F8F7;color:var(--muted)}
   .field .hint{font-size:11px;color:#9AA9A1;margin-top:4px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .color-row{display:flex;gap:8px;align-items:center}
-  .color-row input[type=color]{width:42px;height:38px;padding:2px;border:1px solid var(--line);border-radius:8px;cursor:pointer;background:#fff}
-  .swatches{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-  .sw{width:20px;height:20px;border-radius:6px;cursor:pointer;border:2px solid transparent}
-  .sw:hover{border-color:var(--ink)}
-  .icon-preview{border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:#FAFCFB;
-    font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;min-width:48px;text-align:center}
   .m-foot{display:flex;justify-content:flex-end;gap:10px;padding:0 22px 20px}
-  .btn-line{background:#fff;color:var(--muted);border:1px solid var(--line)}
-  .btn-line:hover{border-color:var(--muted)}
-  .btn-solid{background:var(--green-700);color:#fff}
-  .btn-solid:hover{background:var(--green-800)}
-  .btn-solid.danger{background:var(--danger)}
-  .btn-solid.danger:hover{background:#c23a3a}
 
-  /* ---- Toast ---- */
   .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);
-    background:var(--green-900);color:#fff;padding:12px 22px;border-radius:10px;font-size:13px;font-weight:600;
+    background:var(--g900);color:#fff;padding:12px 22px;border-radius:10px;font-size:13px;font-weight:600;
     box-shadow:0 8px 30px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:.25s;z-index:200}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .toast.err{background:var(--danger)}
+  .loading{padding:60px 20px;text-align:center;color:var(--muted);font-size:13px}
+
+  /* 窄屏适配：侧边栏收窄为图标栏，保证内容区可读（PC 宽屏不受影响） */
+  @media(max-width:900px){
+    .sidebar{width:64px}
+    .sb-brand{padding:16px 12px;justify-content:center}
+    .sb-brand>div:last-child{display:none}
+    .nav-item{justify-content:center;padding:11px 0}
+    .nav-ico{width:auto}
+    .nav-txt,.sb-foot{display:none}
+    .sb-menu{padding:12px 8px}
+    .content{padding:18px 14px}
+    .topbar{padding:0 14px;gap:8px}
+    .crumb{font-size:12px}
+    .dirty-tag{display:none!important}
+    .page-head{flex-wrap:wrap}
+    .page-head h1{font-size:20px}
+    .stats-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+    .stat-card{padding:13px}
+    .stat-card .num{font-size:23px}
+    .grid-2{grid-template-columns:1fr}
+    table{font-size:12px}
+    th,td{padding:9px 10px}
+  }
 </style>
 </head>
 <body>
-
-<div class="topbar">
-  <div class="brand">
-    <span class="logo">✦</span>
-    <span>AI 模拟面试 <span class="sub">岗位管理后台</span></span>
-  </div>
-  <div class="spacer"></div>
-  <div class="dirty-tag" id="dirtyTag"><span class="dot"></span>有未保存的更改</div>
-  <button class="btn btn-ghost" onclick="location.href='/'">← 返回预览</button>
-  <button class="btn btn-primary" id="saveBtn" onclick="save()">保存更改</button>
-</div>
-
-<div class="wrap">
-  <div class="head">
-    <div>
-      <h1>岗位配置</h1>
-      <p>管理模拟面试的岗位大类与岗位名称，保存后自动同步到小程序与实时预览。</p>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-brand">
+      <div class="logo">✦</div>
+      <div><div class="t">AI面试小程序后台</div><div class="s">第一版推荐菜单架构 · PC Web</div></div>
     </div>
-    <div class="summary">
-      <div class="chip"><b id="sumGroups">0</b>个大类</div>
-      <div class="chip"><b id="sumChildren">0</b>个岗位</div>
+    <nav class="sb-menu" id="menu"></nav>
+    <div class="sb-foot"><a href="/">← 返回预览</a> · <span id="verTime"></span></div>
+  </aside>
+  <div class="main">
+    <div class="topbar">
+      <div class="crumb">管理后台 / <b id="crumb">工作台</b><span id="crumbPri"></span></div>
+      <div class="spacer"></div>
+      <div class="dirty-tag" id="dirtyTag">● 有未保存的更改</div>
+      <button class="btn btn-ghost" onclick="location.reload()">刷新数据</button>
+      <button class="btn btn-primary" id="saveBtn" onclick="saveAll()">保存更改</button>
     </div>
-  </div>
-
-  <div class="groups" id="groups"></div>
-  <button class="add-group" onclick="editGroup(null)">＋ 新增岗位大类</button>
-</div>
-
-<div class="mask" id="mask">
-  <div class="modal">
-    <div class="m-head"><h3 id="mTitle"></h3><p id="mDesc"></p></div>
-    <div class="m-body" id="mBody"></div>
-    <div class="m-foot" id="mFoot"></div>
+    <div class="content" id="content"><div class="loading">正在加载数据…</div></div>
   </div>
 </div>
 
+<div class="mask" id="mask"><div class="modal" id="modal">
+  <div class="m-head"><h3 id="mTitle"></h3><p id="mDesc"></p></div>
+  <div class="m-body" id="mBody"></div>
+  <div class="m-foot" id="mFoot"></div>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
-var BANKS = {
-  frontend:{label:'前端题库',color:'#EEF2FF',accent:'#4F46E5'},
-  product :{label:'产品题库',color:'#EFF6FF',accent:'#2563EB'},
-  data    :{label:'数据题库',color:'#ECFEFF',accent:'#0891B2'},
-  operation:{label:'运营题库',color:'#FEF3EC',accent:'#EA580C'}
-};
-var SWATCHES = ['#EEF2FF','#EFF6FF','#ECFEFF','#FEF3EC','#E8F7ED','#FDF2F8','#F5F3FF','#FFF7ED'];
-var ACCENTS  = ['#4F46E5','#2563EB','#0891B2','#EA580C','#17704F','#DB2777','#7C3AED','#D97706'];
-
-var data = {groups:[]};
-var dirty = false;
-
+/* ============ 菜单（按截图 9 项） ============ */
+var MENU=[
+  {key:'dashboard',name:'工作台',desc:'平台数据总览',ico:'▤',pri:'P0'},
+  {key:'users',name:'用户管理',desc:'用户、简历、历史面试',ico:'♙',pri:'P0'},
+  {key:'positions',name:'岗位与题库管理',desc:'行业、岗位、题目',ico:'▦',pri:'P0'},
+  {key:'interviews',name:'面试业务管理',desc:'模拟面试、实战面试、报告',ico:'◷',pri:'P0'},
+  {key:'ai',name:'AI智能管理',desc:'模型、提示词、追问、出题',ico:'✧',pri:'P0'},
+  {key:'scoring',name:'评分规则管理',desc:'五维评分、权重、等级标准',ico:'◎',pri:'P0'},
+  {key:'members',name:'会员与订单管理',desc:'会员套餐、激活码、兑换记录',ico:'◆',pri:'P0'},
+  {key:'analytics',name:'数据分析',desc:'用户、面试、转化、AI成本',ico:'▥',pri:'P1'},
+  {key:'settings',name:'系统管理',desc:'管理员、权限、日志、系统监控',ico:'⚙',pri:'P0'},
+];
+var DIFF_LABEL={basic:'基础',advanced:'进阶',stress:'压力'};
+var D={},POS={groups:[]},Q={},dirty=false,view='dashboard';
+var ui={bank:'frontend',posTab:'groups',memberTab:'plans',aiTab:'models',setTab:'admins',search:''};
 function $(id){return document.getElementById(id)}
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
-  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function uid(p){return p+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function toast(m,e){var t=$('toast');t.textContent=m;t.className='toast show'+(e?' err':'');clearTimeout(t._t);t._t=setTimeout(function(){t.className='toast'},2200)}
+function markDirty(){dirty=true;$('dirtyTag').classList.add('show')}
+function clearDirty(){dirty=false;$('dirtyTag').classList.remove('show');$('saveBtn').textContent='保存更改'}
+function fmtDur(s){s=Number(s)||0;var m=Math.floor(s/60),x=s%60;return(m<10?'0':'')+m+':'+(x<10?'0':'')+x}
+function scoreCls(s){return s>=85?'high':(s>=60?'mid':'low')}
+function statusTag(s){var m={'正常':'green','启用':'green','已完成':'green','未使用':'blue','进行中':'amber','已使用':'gray','已过期':'red','已禁用':'red','已上传':'green','未上传':'gray'};return '<span class="tag '+(m[s]||'gray')+'">'+esc(s)+'</span>'}
 
-function toast(msg,err){
-  var t=$('toast'); t.textContent=msg; t.className='toast show'+(err?' err':'');
-  clearTimeout(t._t); t._t=setTimeout(function(){t.className='toast'},2200);
+/* ============ 加载 / 保存 ============ */
+function loadAll(){
+  Promise.all([
+    fetch('/api/admin',{cache:'no-store'}).then(function(r){return r.json()}),
+    fetch('/api/positions',{cache:'no-store'}).then(function(r){return r.json()}),
+    fetch('/api/questions',{cache:'no-store'}).then(function(r){return r.json()}),
+  ]).then(function(res){
+    D=res[0].data;POS=res[1];Q=res[2].data;
+    // 兼容：确保新增字段存在
+    D.aiConfig=D.aiConfig||{};
+    if(!D.aiConfig.grades)D.aiConfig.grades=[];
+    if(!D.scoringRules&&D.aiConfig.scoringRules)D.scoringRules=D.aiConfig.scoringRules;
+    D.conversion=D.conversion||[];D.aiCost=D.aiCost||[];D.logs=D.logs||[];
+    $('verTime').textContent='数据已同步';renderMenu();render();
+  }).catch(function(e){toast('加载失败：'+e.message,true)});
 }
-function markDirty(){
-  dirty=true;
-  $('dirtyTag').classList.add('show');
-  $('saveBtn').disabled=false;
+function saveAll(){
+  var b=$('saveBtn');b.disabled=true;b.textContent='保存中…';
+  Promise.all([
+    fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(D)}).then(function(r){return r.json()}),
+    fetch('/api/positions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(POS)}).then(function(r){return r.json()}),
+    fetch('/api/questions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Q)}).then(function(r){return r.json()}),
+  ]).then(function(res){
+    if(res.some(function(r){return !r.ok}))throw new Error('部分保存失败');
+    clearDirty();b.textContent='✓ 已保存';toast('全部更改已保存并同步');
+    setTimeout(function(){b.textContent='保存更改';b.disabled=false},1600);
+  }).catch(function(e){b.disabled=false;b.textContent='保存更改';toast('保存失败：'+e.message,true)});
 }
 
-/* ---- 渲染 ---- */
-function render(){
-  var totalChildren=0;
-  $('groups').innerHTML = data.groups.map(function(g,gi){
-    totalChildren+=g.children.length;
-    var rows = g.children.length ? g.children.map(function(c,ci){
-      var b=BANKS[c.bank]||{label:c.bank,color:'#F4F7F5',accent:'#6B7B73'};
-      return '<tr>'
-        + '<td style="font-weight:600">'+esc(c.name)+'</td>'
-        + '<td class="cell-id">'+esc(c.id)+'</td>'
-        + '<td><span class="bank-tag" style="background:'+b.color+';color:'+b.accent+'">'+esc(b.label)+'</span></td>'
-        + '<td><div class="row-actions">'
-        +   '<button class="mini-btn" onclick="editChild('+gi+','+ci+')">编辑</button>'
-        +   '<button class="mini-btn danger" onclick="delChild('+gi+','+ci+')">删除</button>'
-        + '</div></td></tr>';
-    }).join('') : '<tr><td colspan="4" class="empty">暂无岗位，点击下方按钮添加</td></tr>';
-
-    return '<div class="group-card">'
-      + '<div class="g-head">'
-      +   '<div class="g-icon" style="background:'+esc(g.color)+';color:'+esc(g.accent)+'">'+esc(g.icon||'◈')+'</div>'
-      +   '<div class="g-meta"><div class="g-name">'+esc(g.name)+'</div><div class="g-id">ID: '+esc(g.id)+'</div></div>'
-      +   '<span class="g-count">'+g.children.length+' 个岗位</span>'
-      +   '<div class="g-actions">'
-      +     '<button class="icon-btn" title="编辑大类" onclick="editGroup('+gi+')">✎</button>'
-      +     '<button class="icon-btn danger" title="删除大类" onclick="delGroup('+gi+')">🗑</button>'
-      +   '</div>'
-      + '</div>'
-      + '<table><thead><tr><th style="width:34%">岗位名称</th><th style="width:22%">岗位 ID</th>'
-      + '<th style="width:22%">题库映射</th><th style="width:22%;text-align:right">操作</th></tr></thead>'
-      + '<tbody>'+rows
-      + '<tr class="add-row"><td colspan="4"><button class="link-add" onclick="editChild('+gi+',null)">＋ 添加岗位名称</button></td></tr>'
-      + '</tbody></table>'
-      + '</div>';
+/* ============ 路由 ============ */
+function renderMenu(){
+  $('menu').innerHTML=MENU.map(function(m){
+    return '<div class="nav-item'+(m.key===view?' active':'')+'" onclick="go(\''+m.key+'\')">'
+      +'<div class="nav-ico">'+m.ico+'</div><div class="nav-txt"><div class="n">'+m.name
+      +'<span class="pri '+m.pri.toLowerCase()+'">'+m.pri+'</span></div><div class="d">'+m.desc+'</div></div></div>';
   }).join('');
-  $('sumGroups').textContent=data.groups.length;
-  $('sumChildren').textContent=totalChildren;
+}
+function go(k){view=k;renderMenu();render()}
+function render(){
+  var m=MENU.filter(function(x){return x.key===view})[0];
+  $('crumb').textContent=m.name;
+  $('crumbPri').innerHTML='<span class="pri '+m.pri.toLowerCase()+'">'+m.pri+'</span>';
+  var fn={dashboard:rDashboard,users:rUsers,positions:rPositions,interviews:rInterviews,
+    ai:rAI,scoring:rScoring,members:rMembers,analytics:rAnalytics,settings:rSettings};
+  (fn[view]||rDashboard)();
 }
 
-/* ---- 弹窗框架 ---- */
-function openModal(title,desc,bodyHtml,footHtml){
-  $('mTitle').textContent=title; $('mDesc').textContent=desc;
-  $('mBody').innerHTML=bodyHtml; $('mFoot').innerHTML=footHtml;
-  $('mask').classList.add('show');
+/* ============ 通用弹窗 ============ */
+function openModal(title,desc,bodyHtml,footHtml,wide){
+  $('mTitle').textContent=title;$('mDesc').textContent=desc||'';
+  $('mBody').innerHTML=bodyHtml;$('mFoot').innerHTML=footHtml;
+  $('modal').className='modal'+(wide?' wide':'');$('mask').classList.add('show');
 }
 function closeModal(){$('mask').classList.remove('show')}
 $('mask').addEventListener('click',function(e){if(e.target===this)closeModal()});
-
-/* ---- 大类 增删改 ---- */
-function editGroup(gi){
-  var g = gi==null ? {id:uid('g'),name:'',icon:'◈',color:'#E8F7ED',accent:'#17704F',children:[]} : JSON.parse(JSON.stringify(data.groups[gi]));
-  var isNew = gi==null;
-  var body = ''
-    + '<div class="field"><label>大类名称 *</label><input id="f_name" value="'+esc(g.name)+'" placeholder="例如：技术研发"></div>'
-    + '<div class="field"><label>大类 ID '+(isNew?'（可自定义）':'（创建后不可修改）')+'</label>'
-    +   '<input id="f_id" value="'+esc(g.id)+'" '+(isNew?'':'disabled')+'></div>'
-    + '<div class="field"><label>图标字符</label><div class="color-row">'
-    +   '<div class="icon-preview" id="iconPrev">'+esc(g.icon||'◈')+'</div>'
-    +   '<input id="f_icon" value="'+esc(g.icon||'')+'" placeholder="例如 ◈ / &lt;/&gt;"></div>'
-    +   '<div class="hint">支持 1–4 个字符或符号，会显示在岗位选择页左侧。</div></div>'
-    + '<div class="grid2">'
-    +   '<div class="field"><label>背景色</label><div class="color-row">'
-    +     '<input type="color" id="f_color_pick" value="'+(/^#[0-9a-f]{6}$/i.test(g.color)?g.color:'#E8F7ED')+'">'
-    +     '<input id="f_color" value="'+esc(g.color)+'"></div>'
-    +     '<div class="swatches">'+SWATCHES.map(function(c){return '<span class="sw" style="background:'+c+'" onclick="pickColor(\''+c+'\')"></span>'}).join('')+'</div></div>'
-    +   '<div class="field"><label>强调色</label><div class="color-row">'
-    +     '<input type="color" id="f_accent_pick" value="'+(/^#[0-9a-f]{6}$/i.test(g.accent)?g.accent:'#17704F')+'">'
-    +     '<input id="f_accent" value="'+esc(g.accent)+'"></div>'
-    +     '<div class="swatches">'+ACCENTS.map(function(c){return '<span class="sw" style="background:'+c+'" onclick="pickAccent(\''+c+'\')"></span>'}).join('')+'</div></div>'
-    + '</div>';
-  var foot='<button class="btn btn-line" onclick="closeModal()">取消</button>'
-    + '<button class="btn btn-solid" onclick="saveGroup('+(gi==null?'null':gi)+')">'+(isNew?'创建大类':'保存修改')+'</button>';
-  openModal(isNew?'新增岗位大类':'编辑岗位大类','大类是岗位选择页左侧的分类导航',body,foot);
-
-  $('f_icon').oninput=function(){$('iconPrev').textContent=this.value||'◈'};
-  $('f_color_pick').oninput=function(){$('f_color').value=this.value};
-  $('f_color').oninput=function(){if(/^#[0-9a-f]{6}$/i.test(this.value))$('f_color_pick').value=this.value};
-  $('f_accent_pick').oninput=function(){$('f_accent').value=this.value};
-  $('f_accent').oninput=function(){if(/^#[0-9a-f]{6}$/i.test(this.value))$('f_accent_pick').value=this.value};
+function confirmDel(name,cb){
+  openModal('确认删除','此操作不可撤销',
+    '<p style="font-size:13px;line-height:1.7">确定要删除 <b>'+esc(name)+'</b> 吗？删除后需点击右上角「保存更改」才会写入磁盘。</p>',
+    '<button class="btn btn-line" onclick="closeModal()">取消</button><button class="btn btn-solid danger" id="delOk">确认删除</button>');
+  $('delOk').onclick=function(){cb();closeModal()};
 }
-function pickColor(c){$('f_color').value=c;$('f_color_pick').value=c}
-function pickAccent(c){$('f_accent').value=c;$('f_accent_pick').value=c}
-
-function saveGroup(gi){
-  var name=$('f_name').value.trim();
-  if(!name){toast('请填写大类名称',true);return}
-  var g={
-    id: $('f_id').value.trim()||uid('g'),
-    name:name,
-    icon:$('f_icon').value.trim()||'◈',
-    color:$('f_color').value.trim()||'#E8F7ED',
-    accent:$('f_accent').value.trim()||'#17704F',
-    children: gi==null ? [] : data.groups[gi].children
-  };
-  // id 唯一性校验
-  for(var i=0;i<data.groups.length;i++){
-    if(gi!=null&&i==gi)continue;
-    if(data.groups[i].id===g.id){toast('大类 ID 已存在，请更换',true);return}
-  }
-  if(gi==null)data.groups.push(g); else data.groups[gi]=g;
-  closeModal();markDirty();render();toast(gi==null?'大类已添加':'大类已更新');
+function formField(label,id,val,type,placeholder){
+  return '<div class="field"><label>'+label+'</label><input id="'+id+'" type="'+(type||'text')+'" value="'+esc(val==null?'':val)+'" placeholder="'+(placeholder||'')+'"></div>';
 }
 
-function delGroup(gi){
-  var g=data.groups[gi];
-  confirmModal('删除岗位大类','确定删除「'+g.name+'」及其下 '+g.children.length+' 个岗位吗？此操作在保存前可重新加载恢复。',function(){
-    data.groups.splice(gi,1);markDirty();render();toast('已删除「'+g.name+'」');
-  });
-}
-
-/* ---- 岗位 增删改 ---- */
-function editChild(gi,ci){
-  var isNew = ci==null;
-  var c = isNew ? {id:uid('c'),name:'',bank:'frontend'} : JSON.parse(JSON.stringify(data.groups[gi].children[ci]));
-  var opts=Object.keys(BANKS).map(function(k){
-    return '<option value="'+k+'"'+(c.bank===k?' selected':'')+'>'+BANKS[k].label+'（'+k+'）</option>'
+/* ============ 1. 工作台 ============ */
+function rDashboard(){
+  var totalIv=D.interviews.length,done=D.interviews.filter(function(i){return i.status==='已完成'}).length;
+  var memberCnt=D.users.filter(function(u){return u.memberLevel!=='免费版'}).length;
+  var avg=D.interviews.filter(function(i){return i.score>0}).reduce(function(a,i){return a+i.score},0)/(done||1);
+  var stats=[
+    {lab:'注册用户',num:D.users.length,delta:'较上周 +12%',ic:'♙'},
+    {lab:'累计面试',num:totalIv,delta:'今日 '+D.stats.dailyInterviews.slice(-1)[0]+' 场',ic:'◷'},
+    {lab:'付费会员',num:memberCnt,delta:'转化率 '+(memberCnt/D.users.length*100).toFixed(1)+'%',ic:'◆'},
+    {lab:'平均分数',num:avg.toFixed(1),delta:'较上周 +3.2',ic:'◎'},
+  ];
+  var maxV=Math.max.apply(null,D.stats.dailyVisits);
+  var bars=D.stats.labels.map(function(l,i){
+    return '<div class="bar-col"><div class="bar" style="height:'+(D.stats.dailyVisits[i]/maxV*100)+'%"></div><div class="bar-lbl">'+l+'</div></div>';
   }).join('');
-  var body=''
-    + '<div class="field"><label>岗位名称 *</label><input id="f_name" value="'+esc(c.name)+'" placeholder="例如：前端开发工程师"></div>'
-    + '<div class="field"><label>岗位 ID '+(isNew?'（可自定义）':'（创建后不可修改）')+'</label>'
-    +   '<input id="f_id" value="'+esc(c.id)+'" '+(isNew?'':'disabled')+'></div>'
-    + '<div class="field"><label>题库映射 *</label><select id="f_bank">'+opts+'</select>'
-    +   '<div class="hint">决定该岗位面试时使用的题目集。不同岗位可共用同一题库。</div></div>';
-  var foot='<button class="btn btn-line" onclick="closeModal()">取消</button>'
-    + '<button class="btn btn-solid" onclick="saveChild('+gi+','+(ci==null?'null':ci)+')">'+(isNew?'添加岗位':'保存修改')+'</button>';
-  openModal(isNew?'添加岗位名称':'编辑岗位名称','所属大类：'+data.groups[gi].name,body,foot);
+  var bars2=D.stats.labels.map(function(l,i){
+    return '<div class="bar-col"><div class="bar alt" style="height:'+(D.stats.dailyInterviews[i]/Math.max.apply(null,D.stats.dailyInterviews)*100)+'%"></div><div class="bar-lbl">'+l+'</div></div>';
+  }).join('');
+  var recent=D.interviews.slice(0,5).map(function(i){
+    return '<tr><td>'+esc(i.userName)+'</td><td>'+esc(i.position)+'</td><td>'+statusTag(i.type==='语音面试'?'蓝':'')+'</td>'
+      +'<td><span class="score '+scoreCls(i.score)+'">'+i.score+'</span></td><td class="cell-id">'+esc(i.date)+'</td></tr>';
+  }).join('');
+  $('content').innerHTML=''
+    +'<div class="page-head"><div><h1>工作台</h1><p>平台数据总览 · 实时统计（演示数据）</p></div>'
+    +'<div class="page-actions"><button class="btn btn-line" onclick="go(\'analytics\')">查看数据分析 →</button></div></div>'
+    +'<div class="stats-grid">'+stats.map(function(s){
+      return '<div class="stat-card"><div class="ic">'+s.ic+'</div><div class="lab">'+s.lab+'</div><div class="num">'+s.num+'</div><div class="delta up">'+s.delta+'</div></div>';
+    }).join('')+'</div>'
+    +'<div class="grid-2">'
+    +'<div class="panel"><div class="panel-head"><div><h3>访问趋势</h3><div class="sub">近 7 日小程序访问量</div></div></div><div class="panel-body"><div class="chart">'+bars+'</div></div></div>'
+    +'<div class="panel"><div class="panel-head"><div><h3>面试趋势</h3><div class="sub">近 7 日面试场次</div></div></div><div class="panel-body"><div class="chart">'+bars2+'</div></div></div>'
+    +'</div>'
+    +'<div class="panel"><div class="panel-head"><div><h3>最近面试</h3><div class="sub">最新 5 条面试记录</div></div><button class="mini-btn" onclick="go(\'interviews\')">全部 →</button></div>'
+    +'<table><thead><tr><th>用户</th><th>岗位</th><th>类型</th><th>分数</th><th>时间</th></tr></thead><tbody>'+recent+'</tbody></table></div>';
 }
 
-function saveChild(gi,ci){
-  var name=$('f_name').value.trim();
-  if(!name){toast('请填写岗位名称',true);return}
-  var id=$('f_id').value.trim()||uid('c');
-  var bank=$('f_bank').value;
-  // id 唯一性（全部大类内）
-  for(var g=0;g<data.groups.length;g++){
-    for(var i=0;i<data.groups[g].children.length;i++){
-      if(g==gi&&i==ci)continue;
-      if(data.groups[g].children[i].id===id){toast('岗位 ID 已存在，请更换',true);return}
+/* ============ 2. 用户管理 ============ */
+function rUsers(){
+  var kw=ui.search.toLowerCase();
+  var list=D.users.filter(function(u){return !kw||(u.name+u.phone+u.memberLevel).toLowerCase().indexOf(kw)>=0});
+  var rows=list.map(function(u){
+    return '<tr><td><span class="avatar">'+esc(u.avatar)+'</span>'+esc(u.name)+'</td>'
+      +'<td class="cell-id">'+esc(u.phone)+'</td><td>'+statusTag(u.resumeStatus)+'</td>'
+      +'<td>'+u.interviewCount+'</td><td>'+statusTag(u.memberLevel==='免费版'?'gray':'green')+' '+esc(u.memberLevel)+'</td>'
+      +'<td>'+statusTag(u.status)+'</td><td><div class="row-actions">'
+      +'<button class="mini-btn" onclick="viewUser(\''+u.id+'\')">历史面试</button>'
+      +'<button class="mini-btn" onclick="editUser(\''+u.id+'\')">编辑</button>'
+      +'<button class="mini-btn danger" onclick="delUser(\''+u.id+'\')">删除</button></div></td></tr>';
+  }).join('');
+  $('content').innerHTML=''
+    +'<div class="page-head"><div><h1>用户管理</h1><p>用户资料、简历、历史面试 · 共 '+D.users.length+' 位用户</p></div>'
+    +'<div class="page-actions"><button class="btn btn-solid" onclick="editUser()">+ 新增用户</button></div></div>'
+    +'<div class="panel"><div class="panel-body" style="padding-bottom:0"><div class="toolbar">'
+    +'<input class="search" placeholder="搜索姓名 / 手机 / 会员等级" value="'+esc(ui.search)+'" oninput="ui.search=this.value;rUsers()"></div></div>'
+    +'<table><thead><tr><th>用户</th><th>手机</th><th>简历</th><th>面试次数</th><th>会员等级</th><th>状态</th><th style="text-align:right">操作</th></tr></thead>'
+    +'<tbody>'+(rows||'<tr><td colspan="7" class="empty">暂无匹配用户</td></tr>')+'</tbody></table></div>';
+}
+function viewUser(id){
+  var u=D.users.filter(function(x){return x.id===id})[0];
+  var ivs=D.interviews.filter(function(i){return i.userId===id});
+  var body='<div class="cfg-field"><span class="k">姓名</span><span class="v">'+esc(u.name)+'</span></div>'
+    +'<div class="cfg-field"><span class="k">手机</span><span class="v">'+esc(u.phone)+'</span></div>'
+    +'<div class="cfg-field"><span class="k">简历状态</span><span class="v">'+esc(u.resumeStatus)+'</span></div>'
+    +'<div class="cfg-field"><span class="k">会员等级</span><span class="v">'+esc(u.memberLevel)+'</span></div>'
+    +'<h4 style="margin:16px 0 8px;font-size:13px;color:var(--g900)">历史面试（'+ivs.length+'）</h4>'
+    +(ivs.length?ivs.map(function(i){return '<div class="cfg-field"><span class="k">'+esc(i.date)+' '+esc(i.position)+'</span><span class="v"><span class="score '+scoreCls(i.score)+'">'+i.score+'</span></span></div>'}).join(''):'<p style="color:var(--muted);font-size:12px">暂无面试记录</p>');
+  openModal(u.name+' · 用户档案','用户资料与历史面试',body,'<button class="btn btn-line" onclick="closeModal()">关闭</button>');
+}
+function editUser(id){
+  var u=id?D.users.filter(function(x){return x.id===id})[0]:null;
+  var b=formField('姓名','f_name',u&&u.name,'text','请输入姓名')
+    +formField('手机','f_phone',u&&u.phone,'text','手机号')
+    +'<div class="grid2">'+formField('会员等级','f_level',u&&u.memberLevel,'text','免费版/基础版/专业版')
+    +formField('状态','f_status',u&&u.status,'text','正常/已禁用')+'</div>';
+  openModal(u?'编辑用户':'新增用户','修改后点击保存，再点右上角「保存更改」',b,
+    '<button class="btn btn-line" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ok">确定</button>');
+  $('ok').onclick=function(){
+    var name=$('f_name').value.trim();if(!name){toast('请填写姓名',true);return}
+    var obj={name:name,phone:$('f_phone').value,avatar:name.charAt(0),memberLevel:$('f_level').value||'免费版',status:$('f_status').value||'正常'};
+    if(u){Object.assign(u,obj)}else{
+      obj.id=uid('u');obj.openid='oX_new';obj.joinDate=new Date().toISOString().slice(0,10);
+      obj.resumeStatus='未上传';obj.interviewCount=0;D.users.push(obj);
     }
-  }
-  var c={id:id,name:name,bank:bank};
-  if(ci==null)data.groups[gi].children.push(c); else data.groups[gi].children[ci]=c;
-  closeModal();markDirty();render();toast(ci==null?'岗位已添加':'岗位已更新');
+    markDirty();closeModal();rUsers();toast(u?'用户已更新':'用户已新增');
+  };
+}
+function delUser(id){
+  var u=D.users.filter(function(x){return x.id===id})[0];
+  confirmDel(u.name,function(){D.users=D.users.filter(function(x){return x.id!==id});markDirty();rUsers();toast('已删除')});
 }
 
-function delChild(gi,ci){
-  var c=data.groups[gi].children[ci];
-  confirmModal('删除岗位','确定删除岗位「'+c.name+'」吗？',function(){
-    data.groups[gi].children.splice(ci,1);markDirty();render();toast('已删除「'+c.name+'」');
+/* ============ 3. 岗位与题库管理 ============ */
+function rPositions(){
+  var tabs='<div class="tabs"><div class="tab '+(ui.posTab==='groups'?'active':'')+'" onclick="ui.posTab=\'groups\';rPositions()">岗位分类</div>'
+    +'<div class="tab '+(ui.posTab==='bank'?'active':'')+'" onclick="ui.posTab=\'bank\';rPositions()">题库管理</div></div>';
+  $('content').innerHTML='<div class="page-head"><div><h1>岗位与题库管理</h1><p>行业、岗位、题目 · 修改后需点右上角「保存更改」</p></div></div>'+tabs+'<div id="posBody"></div>';
+  if(ui.posTab==='groups')rPosGroups();else rPosBank();
+}
+function groupJobs(g){return g.children||g.jobs||[]}
+function setGroupJobs(g,arr){if(g.children)g.children=arr;else g.jobs=arr}
+function rPosGroups(){
+  var html='<div class="groups">';
+  POS.groups.forEach(function(g,gi){
+    var jobs=groupJobs(g);
+    var rows=jobs.map(function(j,ji){
+      return '<tr><td>'+esc(j.name||j)+'</td><td class="cell-id">'+esc(j.id||'')+'</td><td>'+(j.bank?statusTag('blue'):statusTag('启用'))+' '+esc(j.bank||'')+'</td>'
+        +'<td><div class="row-actions"><button class="mini-btn" onclick="editJob('+gi+','+ji+')">编辑</button>'
+        +'<button class="mini-btn danger" onclick="delJob('+gi+','+ji+')">删除</button></div></td></tr>';
+    }).join('');
+    html+='<div class="group-card"><div class="g-head">'
+      +'<div class="g-icon" style="background:'+g.color+';color:'+g.accent+'">'+esc(g.icon||g.short||g.name.charAt(0))+'</div>'
+      +'<div class="g-meta"><div class="g-name">'+esc(g.name)+'</div><div class="g-id">'+esc(g.id)+'</div></div>'
+      +'<div class="g-count">'+jobs.length+' 个岗位</div>'
+      +'<button class="icon-btn" title="编辑分类" onclick="editGroup('+gi+')">✎</button>'
+      +'<button class="icon-btn danger" title="删除分类" onclick="delGroup('+gi+')">✕</button></div>'
+      +'<table><thead><tr><th>岗位名称</th><th>岗位ID</th><th>题库</th><th style="text-align:right">操作</th></tr></thead>'
+      +'<tbody>'+(rows||'<tr><td colspan="4" class="empty">暂无岗位</td></tr>')+'</tbody></table>'
+      +'<div style="padding:10px 18px;border-top:1px solid var(--line)"><button class="link-add" onclick="editJob('+gi+',-1)">+ 新增岗位</button></div></div>';
   });
+  html+='<button class="add-group" onclick="editGroup(-1)">+ 新增行业分类</button></div>';
+  $('posBody').innerHTML=html;
+}
+function editGroup(gi){
+  var g=gi>=0?POS.groups[gi]:null;
+  var b=formField('分类名称','f_name',g&&g.name,'text','如：技术类')
+    +formField('分类ID','f_id',g&&g.id,'text','如：tech')
+    +'<div class="grid2">'+formField('图标/简称','f_short',g&&(g.icon||g.short),'text','如：</> 或 技')
+    +formField('主题色','f_color',g&&g.color,'text','#EEF2FF')+'</div>';
+  openModal(g?'编辑行业分类':'新增行业分类','',b,
+    '<button class="btn btn-line" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ok">确定</button>');
+  $('ok').onclick=function(){
+    var ic=$('f_short').value.trim();
+    var obj={name:$('f_name').value.trim(),id:$('f_id').value.trim(),color:$('f_color').value||'#EEF2FF',accent:g?g.accent:'#4F46E5'};
+    if(g){obj.icon=ic}else{obj.icon=ic;obj.children=[]}
+    if(!obj.name||!obj.id){toast('请填名称与ID',true);return}
+    if(g)Object.assign(g,obj);else POS.groups.push(obj);
+    markDirty();closeModal();rPosGroups();toast('已保存');
+  };
+}
+function delGroup(gi){var g=POS.groups[gi];confirmDel(g.name,function(){POS.groups.splice(gi,1);markDirty();rPosGroups();toast('已删除')})}
+function editJob(gi,ji){
+  var g=POS.groups[gi],jobs=groupJobs(g),j=ji>=0?jobs[ji]:null;
+  var b=formField('岗位名称','f_name',j&&(j.name||j),'text','如：前端开发工程师')
+    +'<div class="grid2">'+formField('岗位ID','f_id',j&&(j.id||''),'text','如：frontend')
+    +'<div class="field"><label>关联题库</label><select id="f_bank"><option value="">无</option>'
+    +Object.keys(Q).map(function(k){return '<option value="'+k+'" '+(j&&j.bank===k?'selected':'')+'>'+k+'</option>'}).join('')+'</select></div></div>';
+  openModal(j?'编辑岗位':'新增岗位','所属分类：'+g.name,b,
+    '<button class="btn btn-line" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ok">确定</button>');
+  $('ok').onclick=function(){
+    var name=$('f_name').value.trim(),id=$('f_id').value.trim(),bank=$('f_bank').value;
+    if(!name){toast('请填岗位名称',true);return}
+    var obj={name:name,id:id||uid('job'),bank:bank};
+    var arr=groupJobs(g).slice();
+    if(j)arr[ji]=obj;else arr.push(obj);
+    setGroupJobs(g,arr);
+    markDirty();closeModal();rPosGroups();toast('已保存');
+  };
+}
+function delJob(gi,ji){var j=groupJobs(POS.groups[gi])[ji];confirmDel(j.name||j,function(){setGroupJobs(POS.groups[gi],groupJobs(POS.groups[gi]).filter(function(x,i){return i!==ji}));markDirty();rPosGroups();toast('已删除')})}
+function rPosBank(){
+  var banks=Object.keys(Q);
+  var bt=banks.map(function(k){return '<div class="subtab '+(ui.bank===k?'active':'')+'" onclick="ui.bank=\''+k+'\';rPosBank()">'+(k)+'（'+qCount(k)+'）</div>'}).join('');
+  var diffs=Object.keys(Q[ui.bank]||{});
+  var dt=diffs.map(function(d){return '<div class="diff-tab '+(ui.diff===d?'active':'')+'" onclick="ui.diff=\''+d+'\';rPosBank()">'+(DIFF_LABEL[d]||d)+'</div>'}).join('');
+  if(!ui.diff||diffs.indexOf(ui.diff)<0)ui.diff=diffs[0];
+  var list=(Q[ui.bank]||{})[ui.diff]||[];
+  var rows=list.map(function(q,qi){
+    return '<tr><td class="cell-id">'+(qi+1)+'</td><td>'+esc(q.category||'')+'</td>'
+      +'<td class="q-text">'+esc(q.text)+'</td>'
+      +'<td>'+(q.keywords||[]).slice(0,3).map(function(k){return '<span class="kw">'+esc(k)+'</span>'}).join('')+'</td>'
+      +'<td><div class="row-actions"><button class="mini-btn" onclick="editQuestion('+qi+')">编辑</button>'
+      +'<button class="mini-btn danger" onclick="delQuestion('+qi+')">删除</button></div></td></tr>';
+  }).join('');
+  $('posBody').innerHTML='<div class="panel"><div class="panel-head"><div><h3>题库 · '+esc(ui.bank)+'</h3><div class="sub">修改题目会实时同步到小程序与 H5 预览</div></div>'
+    +'<button class="btn btn-solid btn-sm" onclick="editQuestion(-1)">+ 新增题目</button></div>'
+    +'<div class="panel-body"><div class="subtabs">'+bt+'</div><div class="diff-tabs">'+dt+'</div>'
+    +'<table><thead><tr><th>#</th><th>分类</th><th>题目</th><th>关键词</th><th style="text-align:right">操作</th></tr></thead>'
+    +'<tbody>'+(rows||'<tr><td colspan="5" class="empty">该难度下暂无题目</td></tr>')+'</tbody></table></div></div>';
+}
+function qCount(b){var n=0;Object.keys(Q[b]||{}).forEach(function(d){n+=(Q[b][d]||[]).length});return n}
+function editQuestion(qi){
+  var list=(Q[ui.bank]||{})[ui.diff]||[],q=qi>=0?list[qi]:null;
+  var b='<div class="grid2">'+formField('分类','f_cat',q&&q.category,'text','如：基础知识')+formField('难度','f_diff',ui.diff,'text','basic/advanced/stress')+'</div>'
+    +'<div class="field"><label>题目</label><textarea id="f_text" placeholder="题干">'+esc(q&&q.text)+'</textarea></div>'
+    +'<div class="field"><label>回答提示</label><textarea id="f_hint" placeholder="答题方向提示">'+esc(q&&q.hint)+'</textarea></div>'
+    +formField('关键词（逗号分隔）','f_kw',q&&(q.keywords||[]).join(','),'text','用中文逗号或英文逗号分隔');
+  openModal(q?'编辑题目':'新增题目',ui.bank+' · '+(DIFF_LABEL[ui.diff]||ui.diff),b,
+    '<button class="btn btn-line" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ok">确定</button>',true);
+  $('ok').onclick=function(){
+    var text=$('f_text').value.trim();if(!text){toast('请填题目',true);return}
+    var diff=$('f_diff').value.trim()||ui.diff;
+    if(!Q[ui.bank])Q[ui.bank]={};if(!Q[ui.bank][diff])Q[ui.bank][diff]=[];
+    var obj={category:$('f_cat').value.trim(),text:text,hint:$('f_hint').value.trim(),
+      keywords:$('f_kw').value.split(/[,，]/).map(function(x){return x.trim()}).filter(Boolean)};
+    var target=Q[ui.bank][diff];
+    if(q&&diff===ui.diff)target[qi]=obj;else target.push(obj);
+    ui.diff=diff;markDirty();closeModal();rPosBank();toast('已保存');
+  };
+}
+function delQuestion(qi){var q=((Q[ui.bank]||{})[ui.diff]||[])[qi];confirmDel(q.text.slice(0,20)+'…',function(){Q[ui.bank][ui.diff].splice(qi,1);markDirty();rPosBank();toast('已删除')})}
+
+/* ============ 4. 面试业务管理 ============ */
+function rInterviews(){
+  var rows=D.interviews.map(function(i){
+    return '<tr><td class="cell-id">'+esc(i.id)+'</td><td>'+esc(i.userName)+'</td><td>'+esc(i.position)+'</td>'
+      +'<td>'+statusTag(i.type==='模拟面试'?'gray':(i.type==='语音面试'?'blue':'green'))+' '+esc(i.type)+'</td>'
+      +'<td><span class="score '+scoreCls(i.score)+'">'+(i.score>0?i.score:'—')+'</span></td>'
+      +'<td>'+fmtDur(i.durationSec)+'</td><td class="cell-id">'+esc(i.date)+'</td><td>'+statusTag(i.status)+'</td>'
+      +'<td><div class="row-actions"><button class="mini-btn" onclick="viewReport(\''+i.id+'\')">报告</button>'
+      +'<button class="mini-btn danger" onclick="delInterview(\''+i.id+'\')">删除</button></div></td></tr>';
+  }).join('');
+  $('content').innerHTML='<div class="page-head"><div><h1>面试业务管理</h1><p>模拟面试、实战面试、语音面试与报告 · 共 '+D.interviews.length+' 场</p></div></div>'
+    +'<div class="panel"><table><thead><tr><th>ID</th><th>用户</th><th>岗位</th><th>类型</th><th>分数</th><th>时长</th><th>时间</th><th>状态</th><th style="text-align:right">操作</th></tr></thead>'
+    +'<tbody>'+(rows||'<tr><td colspan="9" class="empty">暂无面试记录</td></tr>')+'</tbody></table></div>';
+}
+function viewReport(id){
+  var i=D.interviews.filter(function(x){return x.id===id})[0];
+  var body='<div class="cfg-field"><span class="k">用户</span><span class="v">'+esc(i.userName)+'</span></div>'
+    +'<div class="cfg-field"><span class="k">岗位</span><span class="v">'+esc(i.position)+'</span></div>'
+    +'<div class="cfg-field"><span class="k">面试类型</span><span class="v">'+esc(i.type)+'</span></div>'
+    +'<div class="cfg-field"><span class="k">总分</span><span class="v"><span class="score '+scoreCls(i.score)+'">'+i.score+'</span></span></div>'
+    +'<div class="cfg-field"><span class="k">时长</span><span class="v">'+fmtDur(i.durationSec)+'</span></div>'
+    +'<div class="cfg-field"><span class="k">时间</span><span class="v">'+esc(i.date)+'</span></div>'
+    +'<div style="margin-top:14px;padding:12px;background:var(--grass-soft);border-radius:9px;font-size:12px;color:var(--g700);line-height:1.7">'
+    +'<b>AI 点评摘要</b><br>'+(i.score>=85?'回答结构清晰、论据充分，岗位匹配度高，建议保持并扩展到真实项目细节。':(i.score>=60?'整体达标，部分维度案例支撑不足，建议补充量化数据与项目复盘。':'建议先系统梳理岗位核心考点，再针对薄弱维度专项练习。'))+'</div>';
+  openModal('面试报告 · '+i.id,'逐题点评摘要（演示）',body,'<button class="btn btn-line" onclick="closeModal()">关闭</button>');
+}
+function delInterview(id){var i=D.interviews.filter(function(x){return x.id===id})[0];confirmDel(i.id,function(){D.interviews=D.interviews.filter(function(x){return x.id!==id});markDirty();rInterviews();toast('已删除')})}
+
+/* ============ 5. AI智能管理 ============ */
+function rAI(){
+  var tabs='<div class="tabs"><div class="tab '+(ui.aiTab==='models'?'active':'')+'" onclick="ui.aiTab=\'models\';rAI()">模型配置</div>'
+    +'<div class="tab '+(ui.aiTab==='prompts'?'active':'')+'" onclick="ui.aiTab=\'prompts\';rAI()">提示词</div></div>';
+  $('content').innerHTML='<div class="page-head"><div><h1>AI智能管理</h1><p>模型、提示词、追问、出题 · 全局 AI 能力配置</p></div></div>'+tabs+'<div id="aiBody"></div>';
+  if(ui.aiTab==='models')rAIModels();else rAIPrompts();
+}
+function rAIModels(){
+  var cards=D.aiConfig.models.map(function(m,mi){
+    return '<div class="cfg-card"><div class="top"><div><h4>'+esc(m.name)+'</h4><div class="hint">'+esc(m.scene)+'</div></div>'+statusTag(m.status)+'</div>'
+      +'<div class="cfg-field"><span class="k">温度 temperature</span><span class="v">'+m.temperature+'</span></div>'
+      +'<div class="cfg-field"><span class="k">模型ID</span><span class="v cell-id">'+esc(m.id)+'</span></div>'
+      +'<div style="display:flex;gap:8px;margin-top:12px"><button class="mini-btn" onclick="editModel('+mi+')">编辑</button>'
+      +'<button class="mini-btn danger" onclick="delModel('+mi+')">删除</button></div></div>';
+  }).join('');
+  $('aiBody').innerHTML='<div style="margin-bottom:14px"><button class="btn btn-solid" onclick="editModel(-1)">+ 新增模型</button></div><div class="cfg-grid">'+cards+'</div>';
+}
+function editModel(mi){
+  var m=mi>=0?D.aiConfig.models[mi]:null;
+  var b=formField('模型名称','f_name',m&&m.name,'text','如：deepseek-v4.1-flash')
+    +formField('应用场景','f_scene',m&&m.scene,'text','如：面试出题/评分')
+    +'<div class="grid2">'+formField('温度','f_temp',m&&m.temperature,'number','0-2')
+    +'<div class="field"><label>状态</label><select id="f_status"><option '+(m&&m.status==='启用'?'selected':'')+'>启用</option><option '+(m&&m.status==='停用'?'selected':'')+'>停用</option></select></div></div>';
+  openModal(m?'编辑模型':'新增模型','',b,'<button class="btn btn-line" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ok">确定</button>');
+  $('ok').onclick=function(){
+    var obj={name:$('f_name').value.trim(),scene:$('f_scene').value.trim(),temperature:parseFloat($('f_temp').value)||0,status:$('f_status').value};
+    if(!obj.name){toast('请填模型名称',true);return}
+    if(m)Object.assign(m,obj);else{obj.id=uid('m');D.aiConfig.models.push(obj)}
+    markDirty();closeModal();rAIModels();toast('已保存');
+  };
+}
+function delModel(mi){var m=D.aiConfig.models[mi];confirmDel(m.name,function(){D.aiConfig.models.splice(mi,1);markDirty();rAIModels();toast('已删除')})}
+function rAIPrompts(){
+  var rows=D.aiConfig.prompts.map(function(p,pi){
+    return '<tr><td class="cell-id">'+esc(p.id)+'</td><td>'+esc(p.name)+'</td><td>'+statusTag(p.scene==='简历识别'?'blue':'green')+' '+esc(p.scene)+'</td>'
+      +'<td class="q-text" style="max-width:360px;color:var(--muted)">'+esc(p.content.slice(0,50))+(p.content.length>50?'…':'')+'</td>'
+      +'<td>'+statusTag(p.status)+'</td><td><div class="row-actions"><button class="mini-btn" onclick="editPrompt('+pi+')">编辑</button>'
+      +'<button class="mini-btn danger" onclick="delPrompt('+pi+')">删除</button></div></td></tr>';
+  }).join('');
+  $('aiBody').innerHTML='<div class="panel"><div class="panel-head"><div><h3>提示词库</h3><div class="sub">简历识别 / 现场出题 / 动态追问 / 语义评分</div></div>'
+    +'<button class="btn btn-solid btn-sm" onclick="editPrompt(-1)">+ 新增提示词</button></div>'
+    +'<table><thead><tr><th>ID</th><th>名称</th><th>场景</th><th>内容预览</th><th>状态</th><th style="text-align:right">操作</th></tr></thead>'
+    +'<tbody>'+(rows||'<tr><td colspan="6" class="empty">暂无提示词</td></tr>')+'</tbody></table></div>';
+}
+function editPrompt(pi){
+  var p=pi>=0?D.aiConfig.prompts[pi]:null;
+  var b=formField('提示词名称','f_name',p&&p.name,'text','如：AI 现场出题提示词')
+    +formField('场景','f_scene',p&&p.scene,'text','如：面试出题')
+    +'<div class="field"><label>提示词内容</label><textarea id="f_content" style="min-height:140px">'+esc(p&&p.content)+'</textarea></div>'
+    +'<div class="field"><label>状态</label><select id="f_status"><option '+(p&&p.status==='启用'?'selected':'')+'>启用</option><option '+(p&&p.status==='停用'?'selected':'')+'>停用</option></select></div>';
+  openModal(p?'编辑提示词':'新增提示词','',b,'<button class="btn btn-line" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ok">确定</button>',true);
+  $('ok').onclick=function(){
+    var obj={name:$('f_name').value.trim(),scene:$('f_scene').value.trim(),content:$('f_content').value.trim(),status:$('f_status').value};
+    if(!obj.name){toast('请填名称',true);return}
+    if(p)Object.assign(p,obj);else{obj.id=uid('pr');D.aiConfig.prompts.push(obj)}
+    markDirty();closeModal();rAIPrompts();toast('已保存');
+  };
+}
+function delPrompt(pi){var p=D.aiConfig.prompts[pi];confirmDel(p.name,function(){D.aiConfig.prompts.splice(pi,1);markDirty();rAIPrompts();toast('已删除')})}
+
+/* ============ 6. 评分规则管理 ============ */
+function rScoring(){
+  var rules=D.aiConfig.scoringRules||[];
+  var total=rules.filter(function(r){return r.enabled!==false}).reduce(function(a,r){return a+Number(r.weight||0)},0);
+  var rows=rules.map(function(r,ri){
+    return '<tr><td>'+esc(r.name)+'</td><td><input type="number" value="'+r.weight+'" style="width:64px;border:1px solid var(--line);border-radius:6px;padding:5px 8px;text-align:center" onchange="setWeight('+ri+',this.value)"></td>'
+      +'<td style="color:var(--muted)">'+esc(r.desc)+'</td><td>'+statusTag(r.enabled===false?'gray':'green')+'</td>'
+      +'<td><div class="row-actions"><button class="mini-btn" onclick="toggleRule('+ri+')">'+(r.enabled===false?'启用':'停用')+'</button>'
+      +'<button class="mini-btn danger" onclick="delRule('+ri+')">删除</button></div></td></tr>';
+  }).join('');
+  var warn=total!==100?'<div style="margin-top:10px;padding:10px 12px;background:var(--amber-soft);color:var(--amber);border-radius:8px;font-size:12px">⚠ 当前启用维度权重合计为 '+total+'%，建议调整为 100%</div>':'<div style="margin-top:10px;color:var(--grass);font-size:12px">✓ 权重合计 100%</div>';
+  var grades=(D.aiConfig.grades||[]).map(function(g,gi){
+    return '<tr><td><span class="tag '+g.color+'">'+esc(g.label)+'</span></td><td>'+g.min+' – '+g.max+'</td><td style="color:var(--muted)">'+esc(g.desc)+'</td>'
+      +'<td><div class="row-actions"><button class="mini-btn" onclick="editGrade('+gi+')">编辑</button>'
+      +'<button class="mini-btn danger" onclick="delGrade('+gi+')">删除</button></div></td></tr>';
+  }).join('');
+  $('content').innerHTML=''
+    +'<div class="page-head"><div><h1>评分规则管理</h1><p>五维评分、权重、等级标准 · 权重合计应为 100%</p></div>'
+    +'<div class="page-actions"><button class="btn btn-solid" onclick="editRule(-1)">+ 新增维度</button><button class="btn btn-line" onclick="editGrade(-1)">+ 新增等级</button></div></div>'
+    +'<div class="panel"><div class="panel-head"><div><h3>评分维度（五维）</h3><div class="sub">直接改权重数字即时生效，需点右上角保存</div></div></div>'
+    +'<div class="panel-body"><table><thead><tr><th>维度</th><th>权重 %</th><th>说明</th><th>状态</th><th style="text-align:right">操作</th></tr></thead>'
+    +'<tbody>'+rows+'</tbody></table>'+warn+'</div></div>'
+    +'<div class="panel"><div class="panel-head"><div><h3>等级标准</h3><div class="sub">分数区间对应的评价等级</div></div></div>'
+    +'<table><thead><tr><th>等级</th><th>分数区间</th><th>说明</th><th style="text-align:right">操作</th></tr></thead>'
+    +'<tbody>'+(grades||'<tr><td colspan="4" class="empty">暂无等级</td></tr>')+'</tbody></table></div>';
+}
+function setWeight(ri,v){D.aiConfig.scoringRules[ri].weight=Number(v)||0;markDirty();rScoring()}
+function toggleRule(ri){var r=D.aiConfig.scoringRules[ri];r.enabled=(r.enabled===false);markDirty();rScoring()}
+function editRule(ri){
+  var r=ri>=0?D.aiConfig.scoringRules[ri]:null;
+  var b=formField('维度名称','f_name',r&&r.name,'text','如：逻辑结构')
+    +'<div class="grid2">'+formField('权重 %','f_weight',r&&r.weight,'number','0-100')
+    +'<div class="field"><label>状态</label><select id="f_enabled"><option value="1" '+(r&&r.enabled!==false?'selected':'')+'>启用</option><option value="0" '+(r&&r.enabled===false?'selected':'')+'>停用</option></select></div></div>'
+    +'<div class="field"><label>说明</label><textarea id="f_desc">'+esc(r&&r.desc)+'</textarea></div>';
+  openModal(r?'编辑维度':'新增维度','',b,'<button class="btn btn-line" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ok">确定</button>');
+  $('ok').onclick=function(){
+    var obj={name:$('f_name').value.trim(),weight:Number($('f_weight').value)||0,desc:$('f_desc').value.trim(),enabled:$('f_enabled').value==='1'};
+    if(!obj.name){toast('请填名称',true);return}
+    if(r)Object.assign(r,obj);else{obj.id=uid('s');D.aiConfig.scoringRules.push(obj)}
+    markDirty();closeModal();rScoring();toast('已保存');
+  };
+}
+function delRule(ri){var r=D.aiConfig.scoringRules[ri];confirmDel(r.name,function(){D.aiConfig.scoringRules.splice(ri,1);markDirty();rScoring();toast('已删除')})}
+function editGrade(gi){
+  var g=gi>=0?D.aiConfig.grades[gi]:null;
+  var b='<div class="grid2">'+formField('等级名称','f_label',g&&g.label,'text','如：优秀')+formField('最低分','f_min',g&&g.min,'number','0')+'</div>'
+    +'<div class="grid2">'+formField('最高分','f_max',g&&g.max,'number','100')
+    +'<div class="field"><label>颜色</label><select id="f_color">'+['green','blue','amber','red'].map(function(c){return '<option value="'+c+'" '+(g&&g.color===c?'selected':'')+'>'+c+'</option>'}).join('')+'</select></div></div>'
+    +formField('说明','f_desc',g&&g.desc,'text','评价描述');
+  openModal(g?'编辑等级':'新增等级','',b,'<button class="btn btn-line" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ok">确定</button>');
+  $('ok').onclick=function(){
+    var obj={label:$('f_label').value.trim(),min:Number($('f_min').value)||0,max:Number($('f_max').value)||0,color:$('f_color').value,desc:$('f_desc').value.trim()};
+    if(!obj.label){toast('请填等级名称',true);return}
+    if(g)Object.assign(g,obj);else{obj.id=uid('g');D.aiConfig.grades.push(obj)}
+    markDirty();closeModal();rScoring();toast('已保存');
+  };
+}
+function delGrade(gi){var g=D.aiConfig.grades[gi];confirmDel(g.label,function(){D.aiConfig.grades.splice(gi,1);markDirty();rScoring();toast('已删除')})}
+
+/* ============ 7. 会员与订单管理 ============ */
+function rMembers(){
+  var tabs='<div class="tabs"><div class="tab '+(ui.memberTab==='plans'?'active':'')+'" onclick="ui.memberTab=\'plans\';rMembers()">会员套餐</div>'
+    +'<div class="tab '+(ui.memberTab==='codes'?'active':'')+'" onclick="ui.memberTab=\'codes\';rMembers()">激活码 / 兑换记录</div></div>';
+  $('content').innerHTML='<div class="page-head"><div><h1>会员与订单管理</h1><p>会员套餐、激活码、兑换记录</p></div>'
+    +'<div class="page-actions">'+(ui.memberTab==='codes'?'<button class="btn btn-solid" onclick="genCodes()">批量生成激活码</button>':'<button class="btn btn-solid" onclick="editPlan(-1)">+ 新增套餐</button>')+'</div></div>'
+    +tabs+'<div id="memberBody"></div>';
+  if(ui.memberTab==='plans')rPlans();else rCodes();
+}
+function rPlans(){
+  var cards=D.plans.map(function(p,pi){
+    return '<div class="cfg-card"><div class="top"><div><h4>'+esc(p.name)+'</h4><div class="hint">'+esc(p.features)+'</div></div>'+statusTag(p.status)+'</div>'
+      +'<div class="cfg-field"><span class="k">价格</span><span class="v">¥'+p.price+'</span></div>'
+      +'<div class="cfg-field"><span class="k">有效期</span><span class="v">'+(p.durationDays?p.durationDays+' 天':'永久')+'</span></div>'
+      +'<div class="cfg-field"><span class="k">面试额度</span><span class="v">'+p.interviewQuota+' 次</span></div>'
+      +'<div style="display:flex;gap:8px;margin-top:12px"><button class="mini-btn" onclick="editPlan('+pi+')">编辑</button>'
+      +'<button class="mini-btn danger" onclick="delPlan('+pi+')">删除</button></div></div>';
+  }).join('');
+  $('memberBody').innerHTML='<div class="cfg-grid">'+cards+'</div>';
+}
+function editPlan(pi){
+  var p=pi>=0?D.plans[pi]:null;
+  var b=formField('套餐名称','f_name',p&&p.name,'text','如：专业版')
+    +'<div class="grid2">'+formField('价格 ¥','f_price',p&&p.price,'number','0')+formField('有效期（天）','f_days',p&&p.durationDays,'number','30')+'</div>'
+    +'<div class="grid2">'+formField('面试额度','f_quota',p&&p.interviewQuota,'number','100')
+    +'<div class="field"><label>状态</label><select id="f_status"><option '+(p&&p.status==='启用'?'selected':'')+'>启用</option><option '+(p&&p.status==='停用'?'selected':'')+'>停用</option></select></div></div>'
+    +'<div class="field"><label>套餐说明</label><textarea id="f_features">'+esc(p&&p.features)+'</textarea></div>';
+  openModal(p?'编辑套餐':'新增套餐','',b,'<button class="btn btn-line" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ok">确定</button>');
+  $('ok').onclick=function(){
+    var obj={name:$('f_name').value.trim(),price:Number($('f_price').value)||0,durationDays:Number($('f_days').value)||0,
+      interviewQuota:Number($('f_quota').value)||0,status:$('f_status').value,features:$('f_features').value.trim()};
+    if(!obj.name){toast('请填套餐名称',true);return}
+    if(p)Object.assign(p,obj);else{obj.id=uid('p');D.plans.push(obj)}
+    markDirty();closeModal();rPlans();toast('已保存');
+  };
+}
+function delPlan(pi){var p=D.plans[pi];confirmDel(p.name,function(){D.plans.splice(pi,1);markDirty();rPlans();toast('已删除')})}
+function rCodes(){
+  var rows=D.codes.map(function(c,ci){
+    return '<tr><td class="cell-id">'+esc(c.code)+'</td><td>'+esc(c.planName)+'</td><td>'+statusTag(c.status)+'</td>'
+      +'<td class="cell-id">'+esc(c.createdAt)+'</td><td class="cell-id">'+esc(c.usedBy||'—')+'</td>'
+      +'<td><div class="row-actions"><button class="mini-btn danger" onclick="delCode('+ci+')">删除</button></div></td></tr>';
+  }).join('');
+  $('memberBody').innerHTML='<div class="panel"><table><thead><tr><th>激活码</th><th>套餐</th><th>状态</th><th>创建时间</th><th>使用人</th><th style="text-align:right">操作</th></tr></thead>'
+    +'<tbody>'+(rows||'<tr><td colspan="6" class="empty">暂无激活码</td></tr>')+'</tbody></table></div>';
+}
+function genCodes(){
+  var opts=D.plans.map(function(p){return '<option value="'+p.id+'" data-name="'+esc(p.name)+'">'+esc(p.name)+'</option>'}).join('');
+  var b='<div class="grid2"><div class="field"><label>套餐</label><select id="f_plan">'+opts+'</select></div>'
+    +formField('生成数量','f_num','5','number','1-50')+'</div>';
+  openModal('批量生成激活码','生成的激活码为演示格式，需点右上角保存',b,
+    '<button class="btn btn-line" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ok">生成</button>');
+  $('ok').onclick=function(){
+    var sel=$('f_plan'),planId=sel.value,planName=sel.options[sel.selectedIndex].dataset.name;
+    var n=Math.min(50,Math.max(1,Number($('f_num').value)||5));
+    var pre=planId==='p_premium'?'PRE':(planId==='p_basic'?'BAS':'FREE');
+    for(var i=0;i<n;i++){
+      D.codes.unshift({code:'AI-2026-'+pre+'-'+Math.random().toString(36).slice(2,6).toUpperCase()+Math.floor(Math.random()*10),
+        planId:planId,planName:planName,status:'未使用',createdAt:new Date().toISOString().slice(0,10),usedBy:'',usedAt:''});
+    }
+    markDirty();closeModal();rCodes();toast('已生成 '+n+' 个激活码');
+  };
+}
+function delCode(ci){var c=D.codes[ci];confirmDel(c.code,function(){D.codes.splice(ci,1);markDirty();rCodes();toast('已删除')})}
+
+/* ============ 8. 数据分析 ============ */
+function rAnalytics(){
+  var maxC=Math.max.apply(null,D.conversion.map(function(c){return c.count}));
+  var funnel=D.conversion.map(function(c){
+    return '<div class="fstep"><div class="fl">'+esc(c.stage)+'</div><div class="fbar" style="width:'+(c.count/maxC*100)+'%">'+c.count+'</div><div class="fc">'+c.count+'</div><div class="fr">'+c.rate+'%</div></div>';
+  }).join('');
+  var maxCost=Math.max.apply(null,D.aiCost.map(function(c){return c.cost}));
+  var costBars=D.aiCost.map(function(c){
+    return '<div class="bar-col"><div class="bar alt" style="height:'+(c.cost/maxCost*100)+'%" title="¥'+c.cost+'"></div><div class="bar-lbl">'+esc(c.date)+'</div></div>';
+  }).join('');
+  var totCalls=D.aiCost.reduce(function(a,c){return a+c.calls},0),totCost=D.aiCost.reduce(function(a,c){return a+c.cost},0);
+  $('content').innerHTML=''
+    +'<div class="page-head"><div><h1>数据分析</h1><p>用户、面试、转化、AI 成本 · P1 迭代模块</p></div></div>'
+    +'<div class="stats-grid">'
+    +'<div class="stat-card"><div class="ic">▥</div><div class="lab">转化漏斗</div><div class="num">'+D.conversion[D.conversion.length-1].rate+'%</div><div class="delta">访问 → 开通会员</div></div>'
+    +'<div class="stat-card"><div class="ic">✧</div><div class="lab">AI 调用总量</div><div class="num">'+totCalls+'</div><div class="delta">近 7 日</div></div>'
+    +'<div class="stat-card"><div class="ic">◆</div><div class="lab">AI 总成本</div><div class="num">¥'+totCost.toFixed(1)+'</div><div class="delta">日均 ¥'+(totCost/7).toFixed(1)+'</div></div>'
+    +'<div class="stat-card"><div class="ic">◎</div><div class="lab">成本上限</div><div class="num">¥'+D.settings.dailyCostCap+'</div><div class="delta">每日软上限</div></div>'
+    +'</div><div class="grid-2">'
+    +'<div class="panel"><div class="panel-head"><div><h3>转化漏斗</h3><div class="sub">从访问到付费的各环节</div></div></div><div class="panel-body"><div class="funnel">'+funnel+'</div></div></div>'
+    +'<div class="panel"><div class="panel-head"><div><h3>AI 成本趋势</h3><div class="sub">近 7 日每日调用成本（¥）</div></div></div><div class="panel-body"><div class="chart">'+costBars+'</div></div></div>'
+    +'</div>';
 }
 
-/* ---- 通用确认弹窗 ---- */
-function confirmModal(title,desc,onOk){
-  var body='<div style="font-size:13px;color:var(--muted);line-height:1.7">'+esc(desc)+'</div>';
-  var foot='<button class="btn btn-line" onclick="closeModal()">取消</button>'
-    + '<button class="btn btn-solid danger" id="confirmOk">确认删除</button>';
-  openModal(title,'',body,foot);
-  $('confirmOk').onclick=function(){closeModal();onOk()};
+/* ============ 9. 系统管理 ============ */
+function rSettings(){
+  var tabs='<div class="tabs">'
+    +[['admins','管理员'],['perms','权限矩阵'],['params','系统参数'],['logs','系统日志']].map(function(t){
+      return '<div class="tab '+(ui.setTab===t[0]?'active':'')+'" onclick="ui.setTab=\''+t[0]+'\';rSettings()">'+t[1]+'</div>';
+    }).join('')+'</div>';
+  $('content').innerHTML='<div class="page-head"><div><h1>系统管理</h1><p>管理员、权限、日志、系统监控</p></div></div>'+tabs+'<div id="setBody"></div>';
+  var fn={admins:rAdmins,perms:rPerms,params:rParams,logs:rLogs};
+  (fn[ui.setTab]||rAdmins)();
+}
+function rAdmins(){
+  var rows=D.admins.map(function(a,ai){
+    return '<tr><td>'+esc(a.name)+'</td><td class="cell-id">'+esc(a.account)+'</td><td>'+statusTag(a.role==='超级管理员'?'blue':'gray')+' '+esc(a.role)+'</td>'
+      +'<td class="cell-id">'+esc(a.lastLogin)+'</td><td>'+statusTag(a.status)+'</td>'
+      +'<td><div class="row-actions"><button class="mini-btn" onclick="editAdmin('+ai+')">编辑</button>'
+      +'<button class="mini-btn danger" onclick="delAdmin('+ai+')">删除</button></div></td></tr>';
+  }).join('');
+  $('setBody').innerHTML='<div class="panel"><div class="panel-head"><div><h3>管理员列表</h3></div><button class="btn btn-solid btn-sm" onclick="editAdmin(-1)">+ 新增管理员</button></div>'
+    +'<table><thead><tr><th>姓名</th><th>账号</th><th>角色</th><th>最后登录</th><th>状态</th><th style="text-align:right">操作</th></tr></thead>'
+    +'<tbody>'+(rows||'<tr><td colspan="6" class="empty">暂无管理员</td></tr>')+'</tbody></table></div>';
+}
+function editAdmin(ai){
+  var a=ai>=0?D.admins[ai]:null;
+  var b=formField('姓名','f_name',a&&a.name,'text','管理员姓名')
+    +formField('账号','f_account',a&&a.account,'text','登录账号')
+    +'<div class="grid2"><div class="field"><label>角色</label><select id="f_role">'+D.permissions.map(function(p){return '<option '+(a&&a.role===p.role?'selected':'')+'>'+esc(p.role)+'</option>'}).join('')+'</select></div>'
+    +'<div class="field"><label>状态</label><select id="f_status"><option '+(a&&a.status==='正常'?'selected':'')+'>正常</option><option '+(a&&a.status==='禁用'?'selected':'')+'>禁用</option></select></div></div>';
+  openModal(a?'编辑管理员':'新增管理员','',b,'<button class="btn btn-line" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ok">确定</button>');
+  $('ok').onclick=function(){
+    var obj={name:$('f_name').value.trim(),account:$('f_account').value.trim(),role:$('f_role').value,status:$('f_status').value,lastLogin:new Date().toISOString().slice(0,16).replace('T',' ')};
+    if(!obj.name||!obj.account){toast('请填姓名与账号',true);return}
+    if(a)Object.assign(a,obj);else{obj.id=uid('a');D.admins.push(obj)}
+    markDirty();closeModal();rAdmins();toast('已保存');
+  };
+}
+function delAdmin(ai){var a=D.admins[ai];confirmDel(a.name,function(){D.admins.splice(ai,1);markDirty();rAdmins();toast('已删除')})}
+function rPerms(){
+  var mods=[['dashboard','工作台'],['users','用户管理'],['positions','岗位题库'],['interviews','面试业务'],['ai','AI智能'],['scoring','评分规则'],['members','会员订单'],['analytics','数据分析'],['settings','系统管理']];
+  var head='<tr><th>角色</th><th>说明</th>'+mods.map(function(m){return '<th style="text-align:center">'+m[1]+'</th>'}).join('')+'<th></th></tr>';
+  var rows=D.permissions.map(function(p,pi){
+    return '<tr><td>'+esc(p.role)+'</td><td style="color:var(--muted)">'+esc(p.desc)+'</td>'
+      +mods.map(function(m){return '<td style="text-align:center"><div class="switch '+(p[m[0]]?'on':'')+'" onclick="togglePerm('+pi+',\''+m[0]+'\')"><i></i></div></td>'}).join('')
+      +'<td><button class="mini-btn danger" onclick="delPerm('+pi+')">删除</button></td></tr>';
+  }).join('');
+  $('setBody').innerHTML='<div class="panel"><div class="panel-head"><div><h3>角色权限矩阵</h3><div class="sub">点击开关切换权限，需点右上角保存</div></div><button class="btn btn-solid btn-sm" onclick="addPerm()">+ 新增角色</button></div>'
+    +'<div style="overflow-x:auto"><table><thead>'+head+'</thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+function togglePerm(pi,k){D.permissions[pi][k]=!D.permissions[pi][k];markDirty();rPerms()}
+function addPerm(){
+  openModal('新增角色','',formField('角色名称','f_role','','text','如：内容运营')+formField('说明','f_desc','','text','角色职责描述'),
+    '<button class="btn btn-line" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ok">确定</button>');
+  $('ok').onclick=function(){
+    var role=$('f_role').value.trim();if(!role){toast('请填角色名称',true);return}
+    var obj={id:uid('role'),role:role,desc:$('f_desc').value.trim()};
+    ['dashboard','users','positions','interviews','ai','scoring','members','analytics','settings'].forEach(function(k){obj[k]=false});
+    D.permissions.push(obj);markDirty();closeModal();rPerms();toast('已新增');
+  };
+}
+function delPerm(pi){var p=D.permissions[pi];confirmDel(p.role,function(){D.permissions.splice(pi,1);markDirty();rPerms();toast('已删除')})}
+function rParams(){
+  var s=D.settings;
+  var sw=function(k,label){return '<div class="cfg-field"><span class="k">'+label+'</span><div class="switch '+(s[k]?'on':'')+'" onclick="toggleSetting(\''+k+'\',\''+label+'\')"><i></i></div></div>'};
+  var b='<div class="cfg-field"><span class="k">站点名称</span><span class="v">'+esc(s.siteName)+'</span></div>'
+    +'<div class="cfg-field"><span class="k">站点描述</span><span class="v">'+esc(s.siteDesc)+'</span></div>'
+    +'<div class="cfg-field"><span class="k">每日免费额度</span><span class="v">'+s.freeQuotaPerDay+' 次</span></div>'
+    +'<div class="cfg-field"><span class="k">简历大小上限</span><span class="v">'+s.maxResumeSizeMB+' MB</span></div>'
+    +'<div class="cfg-field"><span class="k">面试超时</span><span class="v">'+s.interviewTimeoutMin+' 分钟</span></div>'
+    +'<div class="cfg-field"><span class="k">每日成本上限</span><span class="v">¥'+s.dailyCostCap+'</span></div>'
+    +'<div class="cfg-field"><span class="k">联系邮箱</span><span class="v">'+esc(s.contactEmail)+'</span></div>'
+    +sw('enableVoiceInterview','启用语音面试')+sw('enableAIGeneration','启用 AI 出题')+sw('fallbackToLocal','失败回退本地');
+  $('setBody').innerHTML='<div class="panel"><div class="panel-head"><div><h3>系统参数</h3><div class="sub">点击开关切换，文本参数在编辑弹窗修改</div></div>'
+    +'<button class="btn btn-solid btn-sm" onclick="editParams()">编辑参数</button></div><div class="panel-body"><div class="cfg-grid"><div class="cfg-card">'+b+'</div></div></div></div>';
+}
+function toggleSetting(k,label){D.settings[k]=!D.settings[k];markDirty();rParams()}
+function editParams(){
+  var s=D.settings;
+  var b=formField('站点名称','f_name',s.siteName)+formField('站点描述','f_desc',s.siteDesc)
+    +'<div class="grid2">'+formField('每日免费额度','f_quota',s.freeQuotaPerDay,'number')+formField('简历上限MB','f_size',s.maxResumeSizeMB,'number')+'</div>'
+    +'<div class="grid2">'+formField('面试超时（分）','f_timeout',s.interviewTimeoutMin,'number')+formField('每日成本上限¥','f_cost',s.dailyCostCap,'number')+'</div>'
+    +formField('联系邮箱','f_email',s.contactEmail,'email');
+  openModal('编辑系统参数','',b,'<button class="btn btn-line" onclick="closeModal()">取消</button><button class="btn btn-primary" id="ok">确定</button>');
+  $('ok').onclick=function(){
+    D.settings.siteName=$('f_name').value.trim();D.settings.siteDesc=$('f_desc').value.trim();
+    D.settings.freeQuotaPerDay=Number($('f_quota').value)||0;D.settings.maxResumeSizeMB=Number($('f_size').value)||0;
+    D.settings.interviewTimeoutMin=Number($('f_timeout').value)||0;D.settings.dailyCostCap=Number($('f_cost').value)||0;
+    D.settings.contactEmail=$('f_email').value.trim();
+    markDirty();closeModal();rParams();toast('已保存');
+  };
+}
+function rLogs(){
+  var lv={'info':'blue','warn':'amber','error':'red'};
+  var rows=D.logs.map(function(l){
+    return '<tr><td class="cell-id">'+esc(l.time)+'</td><td>'+esc(l.user)+'</td><td><span class="tag '+(lv[l.level]||'gray')+'">'+esc(l.level.toUpperCase())+'</span> '+esc(l.action)+'</td>'
+      +'<td style="color:var(--muted)">'+esc(l.detail)+'</td></tr>';
+  }).join('');
+  $('setBody').innerHTML='<div class="panel"><div class="panel-head"><div><h3>系统日志</h3><div class="sub">最近操作与异常记录（演示）</div></div></div>'
+    +'<table><thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>详情</th></tr></thead>'
+    +'<tbody>'+(rows||'<tr><td colspan="4" class="empty">暂无日志</td></tr>')+'</tbody></table></div>';
 }
 
-/* ---- 保存 ---- */
-function save(){
-  var btn=$('saveBtn'); btn.disabled=true; btn.textContent='保存中…';
-  fetch('/api/positions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
-    .then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})})
-    .then(function(res){
-      if(!res.ok||!res.j.ok)throw new Error(res.j.error||'保存失败');
-      dirty=false; $('dirtyTag').classList.remove('show');
-      btn.textContent='✓ 已保存';
-      toast('已保存并同步到预览');
-      setTimeout(function(){btn.textContent='保存更改'},1800);
-    })
-    .catch(function(e){ btn.disabled=false;btn.textContent='保存更改';toast('保存失败：'+e.message,true)});
-}
-
-/* ---- 加载 ---- */
-function load(){
-  fetch('/api/positions',{cache:'no-store'})
-    .then(function(r){return r.json()})
-    .then(function(j){
-      if(!j.groups)throw new Error('数据格式错误');
-      data=j;dirty=false;$('dirtyTag').classList.remove('show');render();
-    })
-    .catch(function(e){toast('加载失败：'+e.message,true)});
-}
-load();
+loadAll();
 </script>
 </body>
 </html>
