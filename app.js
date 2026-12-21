@@ -9,6 +9,8 @@ App({
     lastParams: null,
     resumeDraft: null,
     resumeProfile: null,
+    practiceJD: '',          // 实战面试：岗位 JD
+    practiceProfile: null,   // 实战面试：简历结构化信息快照
   },
 
   onLaunch: function () {
