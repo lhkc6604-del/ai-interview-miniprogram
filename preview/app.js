@@ -259,7 +259,7 @@
       + '  <div class="resume-entry" id="resumeCard">'
       + '   <div class="resume-icon">简</div>'
       + '   <div class="resume-text"><span class="resume-title">上传简历</span>'
-      + '    <span class="resume-desc' + (p.resumeName ? ' file' : '') + '">' + (p.resumeName ? esc(p.resumeName) : '从微信聊天选择 · 图片或文档') + '</span></div>'
+      + '    <span class="resume-desc' + (p.resumeName ? ' file' : '') + '">' + (p.resumeName ? esc(p.resumeName) : '可直接在微信聊天里选中简历 PDF 或截图上传') + '</span></div>'
       + '   ' + (p.resumeName ? '<span class="resume-del" id="resumeDel">×</span>' : '')
       + '   <span class="resume-arrow">›</span>'
       + '  </div>'
