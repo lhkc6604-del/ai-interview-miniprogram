@@ -1,0 +1,103 @@
+<view class="pp-page">
+  <view class="pp-head">
+    <view class="pp-tag">AI 实战</view>
+    <text class="pp-title">实战面试</text>
+    <text class="pp-subtitle">AI 结合你的简历与岗位 JD，定制真实面试场景</text>
+  </view>
+
+  <view class="pp-card" bindtap="openPicker">
+    <view class="pp-card-icon">◎</view>
+    <view class="pp-card-text">
+      <text class="pp-card-title">选择岗位</text>
+      <text class="pp-card-desc">必选 · 决定出题方向</text>
+      <text class="pp-card-value {{selectedPositionName ? 'chosen' : ''}}">{{selectedPositionName || '技术研发 / 产品设计 / 数据智能 / 市场运营'}}</text>
+    </view>
+    <view class="pp-arrow">›</view>
+  </view>
+
+  <view class="pp-card resume-{{hasResume ? 'on' : 'off'}}" bindtap="goUpload">
+    <view class="pp-card-icon">简</view>
+    <view class="pp-card-text">
+      <text class="pp-card-title">{{hasResume ? '已加载简历' : '上传简历'}}</text>
+      <text class="pp-card-desc {{hasResume ? 'chosen' : ''}}">{{hasResume ? resumeName : '建议上传 · 让 AI 结合你的经历出题'}}</text>
+      <text class="pp-profile-summary" wx:if="{{hasResume}}">{{profileSummary}}</text>
+    </view>
+    <view class="pp-arrow">›</view>
+  </view>
+
+  <view class="pp-card jd-card">
+    <view class="pp-card-icon">JD</view>
+    <view class="pp-card-body">
+      <view class="pp-card-text">
+        <text class="pp-card-title">岗位 JD</text>
+        <text class="pp-card-desc">选填 · 粘贴招聘要求，出题更精准</text>
+      </view>
+      <textarea
+        class="pp-jd-input"
+        value="{{jd}}"
+        bindinput="onJDInput"
+        placeholder="粘贴你想应聘岗位的 JD，例如：负责 B 端中台开发，要求 3 年以上 React 经验…"
+        placeholder-class="pp-jd-ph"
+        maxlength="1500"
+      ></textarea>
+      <text class="pp-jd-count">{{jdLength}}/1500</text>
+    </view>
+  </view>
+
+  <view class="pp-section">
+    <text class="pp-section-title">题目数量</text>
+    <view class="pp-count-row">
+      <view
+        class="pp-count {{questionCount === n ? 'active' : ''}}"
+        wx:for="{{countOptions}}"
+        wx:for-item="n"
+        wx:key="*this"
+        data-n="{{n}}"
+        bindtap="setCount"
+      >{{n}} 题</view>
+    </view>
+  </view>
+
+  <view class="pp-notice">
+    <text class="pp-notice-dot"></text>
+    <text>AI 出题 · 动态追问 · 智能点评{{cloudReady ? '' : '（当前为演示模式）'}}</text>
+  </view>
+
+  <view class="pp-bottom">
+    <button class="pp-primary" bindtap="start">开始实战面试 →</button>
+  </view>
+</view>
+
+<view class="pp-mask" wx:if="{{showPicker}}" bindtap="closePicker">
+  <view class="pp-sheet" catchtap="noop">
+    <view class="pp-sheet-head">
+      <text class="pp-sheet-title">选择面试岗位</text>
+      <text class="pp-sheet-close" bindtap="closePicker">✕</text>
+    </view>
+    <view class="pp-sheet-body">
+      <view class="pp-group-tabs">
+        <view
+          class="pp-group-tab {{activeGroupId === g.id ? 'active' : ''}}"
+          wx:for="{{groups}}"
+          wx:for-item="g"
+          wx:key="id"
+          data-id="{{g.id}}"
+          bindtap="selectGroup"
+        >{{g.name}}</view>
+      </view>
+      <view class="pp-child-list">
+        <view
+          class="pp-child {{selectedChildId === c.id && selectedGroupId === activeGroupId ? 'active' : ''}}"
+          wx:for="{{activeChildren}}"
+          wx:for-item="c"
+          wx:key="id"
+          data-id="{{c.id}}"
+          bindtap="selectChild"
+        >
+          <text class="pp-child-name">{{c.name}}</text>
+          <text class="pp-child-check" wx:if="{{selectedChildId === c.id && selectedGroupId === activeGroupId}}">✓</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
