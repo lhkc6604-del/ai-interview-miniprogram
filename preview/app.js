@@ -8,7 +8,8 @@
 
   var state = {
     tab: 'home',
-    view: 'home',            // home | prepare | setup
+    view: 'home',            // home | prepare | setup | resumeConfirm
+    resumeDraft: null,
     selectedPosition: 'frontend',
     selectedDifficulty: 'basic',
     prepare: {
@@ -131,6 +132,7 @@
   function renderHome() {
     if (state.view === 'prepare') { renderPrepare(); return; }
     if (state.view === 'setup') { renderSetup(); return; }
+    if (state.view === 'resumeConfirm') { renderResumeConfirm(); return; }
     if ($('navBack')) $('navBack').style.display = 'none';
     var html = ''
       + '<div class="hero"><img src="/mini-assets/hero-scene.jpg" alt=""><div class="hero-fade"></div></div>'
@@ -277,16 +279,29 @@
     $('resumeImageCard').onclick = function () { $('resumeImageInput').click(); };
     $('resumeInput').onchange = function (e) {
       var f = e.target.files && e.target.files[0];
-      if (f) { p.resumeName = f.name; p.resumeKind = 'file'; renderPrepare(); toast('文件已选择'); }
+      if (f) {
+        var isImg = /\.(png|jpe?g|gif|webp|bmp|heic)$/i.test(f.name) || (f.type && f.type.indexOf('image') >= 0);
+        state.resumeDraft = {
+          kind: isImg ? 'image' : 'file', name: f.name, displayName: f.name,
+          url: URL.createObjectURL(f), remark: '', tags: [], confirmed: false,
+        };
+        state.view = 'resumeConfirm'; renderHome();
+      }
       e.target.value = '';
     };
     $('resumeImageInput').onchange = function (e) {
       var f = e.target.files && e.target.files[0];
-      if (f) { p.resumeName = f.name; p.resumeKind = 'image'; renderPrepare(); toast('截图已选择'); }
+      if (f) {
+        state.resumeDraft = {
+          kind: 'image', name: f.name, displayName: f.name,
+          url: URL.createObjectURL(f), remark: '', tags: [], confirmed: false,
+        };
+        state.view = 'resumeConfirm'; renderHome();
+      }
       e.target.value = '';
     };
-    if ($('resumeFileDel')) $('resumeFileDel').onclick = function (e) { e.stopPropagation(); p.resumeName = ''; p.resumeKind = ''; renderPrepare(); };
-    if ($('resumeImageDel')) $('resumeImageDel').onclick = function (e) { e.stopPropagation(); p.resumeName = ''; p.resumeKind = ''; renderPrepare(); };
+    if ($('resumeFileDel')) $('resumeFileDel').onclick = function (e) { e.stopPropagation(); p.resumeName = ''; p.resumeKind = ''; state.resumeDraft = null; renderPrepare(); };
+    if ($('resumeImageDel')) $('resumeImageDel').onclick = function (e) { e.stopPropagation(); p.resumeName = ''; p.resumeKind = ''; state.resumeDraft = null; renderPrepare(); };
     $('navBack').onclick = function () { state.view = 'home'; renderHome(); };
     $('btnPrepareStart').onclick = function () {
       if (!p.selectedBank) { p.showPicker = true; renderPrepare(); toast('请先选择岗位'); return; }
@@ -319,6 +334,83 @@
       };
       $('sheetConfirm').onclick = function () { p.showPicker = false; renderPrepare(); };
     }
+  }
+
+  // ---------- 简历预览 / 编辑 / 确认 ----------
+  var TAG_OPTIONS = ['应届生', '1-3年', '3-5年', '5年以上', '技术岗', '产品岗', '运营岗', '设计岗'];
+  function renderResumeConfirm() {
+    var d = state.resumeDraft;
+    if (!d) { state.view = 'prepare'; renderHome(); return; }
+    var isImg = d.kind === 'image';
+    var previewHtml = isImg && d.url
+      ? '<img class="rc-preview-img" src="' + d.url + '" alt="">'
+      : '<div class="rc-doc-icon">' + (isImg ? '图' : '文') + '</div>'
+        + '<div class="rc-doc-name">' + esc(d.name) + '</div>'
+        + '<div class="rc-doc-hint">点击预览完整内容</div>';
+    var tagHtml = TAG_OPTIONS.map(function (t) {
+      var active = d.tags.indexOf(t) >= 0 ? ' active' : '';
+      return '<span class="rc-tag' + active + '" data-tag="' + t + '">' + t + '</span>';
+    }).join('');
+
+    $('page-home').innerHTML = ''
+      + '<div class="rc-page">'
+      + ' <div class="rc-preview" id="rcPreview">' + previewHtml
+      + '  <span class="rc-badge">' + (isImg ? '截图' : '文档') + '</span></div>'
+      + ' <div class="rc-section"><div class="rc-label">简历名称</div>'
+      + '  <input class="rc-input" id="rcName" value="' + esc(d.displayName) + '" maxlength="40"></div>'
+      + ' <div class="rc-section"><div class="rc-label">备注</div>'
+      + '  <textarea class="rc-textarea" id="rcRemark" maxlength="200" placeholder="补充说明，比如目标岗位、重点经历（选填）">' + esc(d.remark) + '</textarea></div>'
+      + ' <div class="rc-section"><div class="rc-label">标签 <span class="rc-label-tip">可多选</span></div>'
+      + '  <div class="rc-tags" id="rcTags">' + tagHtml + '</div></div>'
+      + ' <div class="rc-notice">当前仅在本机保存，用于练习；简历正文解析将在后续版本接入。</div>'
+      + ' <div class="rc-bar">'
+      + '  <button class="rc-btn rc-ghost" id="rcReupload">重新上传</button>'
+      + '  <button class="rc-btn rc-danger" id="rcDelete">删除</button>'
+      + '  <button class="rc-btn rc-primary" id="rcConfirm">确认使用</button>'
+      + ' </div>'
+      + '</div>';
+
+    $('rcPreview').onclick = function () {
+      if (!d.url) { toast('此格式暂不支持内嵌预览'); return; }
+      if (isImg) window.open(d.url, '_blank');
+      else window.open(d.url, '_blank');
+    };
+    $('rcName').oninput = function (e) { d.displayName = e.target.value; };
+    $('rcRemark').oninput = function (e) { d.remark = e.target.value; };
+    document.querySelectorAll('#rcTags .rc-tag').forEach(function (el) {
+      el.onclick = function () {
+        var t = el.dataset.tag;
+        var idx = d.tags.indexOf(t);
+        if (idx >= 0) d.tags.splice(idx, 1); else d.tags.push(t);
+        el.classList.toggle('active');
+      };
+    });
+    $('rcConfirm').onclick = function () {
+      d.displayName = (d.displayName || d.name || '').trim();
+      d.confirmed = true;
+      state.prepare.resumeName = d.displayName;
+      state.prepare.resumeKind = d.kind;
+      state.resumeDraft = d;
+      toast('简历已确认');
+      state.view = 'prepare'; renderHome();
+    };
+    $('rcReupload').onclick = function () {
+      state.resumeDraft = null;
+      state.view = 'prepare'; renderHome();
+    };
+    $('rcDelete').onclick = function () {
+      showModal({
+        title: '删除简历', content: '确定删除这份简历吗？',
+        buttons: [
+          { text: '取消' },
+          { text: '删除', primary: true, onClick: function () {
+            state.resumeDraft = null;
+            state.prepare.resumeName = ''; state.prepare.resumeKind = '';
+            toast('已删除'); state.view = 'prepare'; renderHome();
+          } },
+        ],
+      });
+    };
   }
 
   // ---------- 面试（对话式：主问题 → 动态追问 → 下一题）----------
