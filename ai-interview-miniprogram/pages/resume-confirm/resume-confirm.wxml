@@ -32,7 +32,7 @@
     </view>
   </view>
 
-  <view class="notice">当前仅在本机保存，用于练习；简历正文解析将在后续版本接入。</view>
+  <view class="notice">简历支持自主修改、删除隐私信息，改动后请保存</view>
 
   <view class="bottom-bar">
     <button class="btn-ghost" bindtap="reUpload">重新上传</button>
