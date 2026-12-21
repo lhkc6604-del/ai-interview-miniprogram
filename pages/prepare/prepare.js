@@ -75,6 +75,21 @@ Page({
 
   chooseResume: function () {
     const that = this;
+    wx.showActionSheet({
+      itemList: ['微信聊天文件 / PDF', '相册截图 / 拍照'],
+      success: function (res) {
+        if (res.tapIndex === 0) that.chooseResumeFile();
+        else if (res.tapIndex === 1) that.chooseResumeImage();
+      },
+      fail: function (err) {
+        if (err && err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
+      },
+    });
+  },
+
+  // 微信聊天文件（PDF / Word / TXT 等）
+  chooseResumeFile: function () {
+    const that = this;
     wx.chooseMessageFile({
       count: 1,
       type: 'file',
@@ -83,6 +98,26 @@ Page({
         if (!file) return;
         that.setData({ resumeName: file.name });
         wx.showToast({ title: '简历已选择', icon: 'success' });
+      },
+      fail: function (err) {
+        if (err && err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
+        wx.showToast({ title: '选择失败，请重试', icon: 'none' });
+      },
+    });
+  },
+
+  // 相册截图 / 拍照
+  chooseResumeImage: function () {
+    const that = this;
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      success: function (res) {
+        const file = res.tempFiles && res.tempFiles[0];
+        if (!file) return;
+        that.setData({ resumeName: '简历截图_' + Date.now() + '.png' });
+        wx.showToast({ title: '截图已选择', icon: 'success' });
       },
       fail: function (err) {
         if (err && err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
