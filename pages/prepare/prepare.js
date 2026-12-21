@@ -87,55 +87,32 @@ Page({
     });
   },
 
-  // 上传文件：从微信聊天会话选择 PDF / Word / TXT 等
-  chooseResumeFile: function () {
+  // 上传简历：唯一入口，统一从微信聊天会话选择（图片 / PDF / Word 等）
+  chooseResume: function () {
     wx.chooseMessageFile({
       count: 1,
-      type: 'file',
+      type: 'all',
       success: function (res) {
         const file = res.tempFiles && res.tempFiles[0];
         if (!file) return;
+        const name = file.name || '简历';
+        const isImage = file.type === 'image' || /\.(png|jpe?g|gif|webp|bmp|heic)$/i.test(name);
         app.globalData.resumeDraft = {
-          kind: 'file',
-          name: file.name,
-          displayName: file.name,
+          kind: isImage ? 'image' : 'file',
+          name: name,
+          displayName: name,
           path: file.path || '',
           size: file.size || 0,
           remark: '',
           tags: [],
           confirmed: false,
         };
-        wx.navigateTo({ url: '/pages/resume-confirm/resume-confirm' });
-      },
-      fail: function (err) {
-        if (err && err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
-        wx.showToast({ title: '选择失败，请重试', icon: 'none' });
-      },
-    });
-  },
-
-  // 上传截图：从手机相册选择 / 拍照
-  chooseResumeImage: function () {
-    wx.chooseMedia({
-      count: 1,
-      mediaType: ['image'],
-      sourceType: ['album', 'camera'],
-      success: function (res) {
-        const file = res.tempFiles && res.tempFiles[0];
-        if (!file) return;
-        const name = '简历截图_' + Date.now() + '.png';
-        app.globalData.resumeDraft = {
-          kind: 'image',
-          name: name,
-          displayName: name,
-          path: file.tempFilePath || '',
-          size: file.size || 0,
-          remark: '',
-          tags: [],
-          confirmed: false,
-        };
-        // 截图走识别链路：识别中页 → 结构化资料页 → 返回准备页
-        wx.navigateTo({ url: '/pages/resume-recognizing/resume-recognizing' });
+        // 图片走识别链路，文档走预览确认页
+        wx.navigateTo({
+          url: isImage
+            ? '/pages/resume-recognizing/resume-recognizing'
+            : '/pages/resume-confirm/resume-confirm',
+        });
       },
       fail: function (err) {
         if (err && err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
