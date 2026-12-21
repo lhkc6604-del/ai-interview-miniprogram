@@ -360,6 +360,8 @@
     var route = r.route;
     if (route === 'interview') {
       startInterview(r.query.position, r.query.difficulty, r.query.label);
+    } else if (route === 'voice') {
+      startVoiceInterview(r.query.position, r.query.difficulty, r.query.label);
     } else if (route === 'report') {
       var rec = store.get(r.query.id) || window.__lastReport;
       state.report = rec || null;
@@ -608,7 +610,7 @@
       if (!p.selectedBank) { p.showPicker = true; renderPrepare(); toast('请先选择岗位'); return; }
       state.selectedPosition = p.selectedBank;
       state.selectedDifficulty = p.difficulty;
-      navigate('interview', 'position=' + p.selectedBank + '&difficulty=' + p.difficulty + '&label=' + encodeURIComponent(p.selectedPositionName));
+      navigate('voice', 'position=' + p.selectedBank + '&difficulty=' + p.difficulty + '&label=' + encodeURIComponent(p.selectedPositionName));
     };
 
     if (p.showPicker) {
@@ -1534,6 +1536,375 @@
     store.add(record);
     window.__lastReport = record;
     setTimeout(function () { navigate('report', 'id=' + record.id); }, 900);
+  }
+
+  // ============================================================
+  // 仿电话语音面试（voice interview）
+  // 来电邀请态 → 接听 → 通话态（AI 朗读提问 + 语音识别作答）→ 挂断 → 报告
+  // 语音能力用浏览器原生 Web Speech API；不可用时自动降级为打字作答。
+  // ============================================================
+
+  var Speech = (function () {
+    var synth = window.speechSynthesis || null;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    var speaking = false;
+
+    function supportedTTS() { return !!synth; }
+    function supportedASR() { return !!SR; }
+
+    // 朗读文本；onend 在朗读结束（或不支持）时回调
+    function speak(text, opts) {
+      opts = opts || {};
+      if (!synth) { if (opts.onend) opts.onend(); return; }
+      try { synth.cancel(); } catch (e) {}
+      var u = new SpeechSynthesisUtterance(String(text || ''));
+      u.lang = opts.lang || 'zh-CN';
+      u.rate = opts.rate || 1.05;
+      u.pitch = opts.pitch || 1;
+      u.volume = 1;
+      // 尽量选中文语音
+      try {
+        var voices = synth.getVoices() || [];
+        var zh = voices.filter(function (v) { return /zh|cmn|Chinese/i.test(v.lang); })[0];
+        if (zh) u.voice = zh;
+      } catch (e) {}
+      speaking = true;
+      u.onend = function () { speaking = false; if (opts.onend) opts.onend(); };
+      u.onerror = function () { speaking = false; if (opts.onend) opts.onend(); };
+      synth.speak(u);
+      return u;
+    }
+
+    function stopSpeak() {
+      speaking = false;
+      if (synth) { try { synth.cancel(); } catch (e) {} }
+    }
+
+    // 连续识别用户语音；回调：onResult(text, isFinal) / onError(err) / onEnd
+    function listen(opts) {
+      opts = opts || {};
+      if (!SR) { if (opts.onError) opts.onError(new Error('浏览器不支持语音识别')); return null; }
+      var rec = new SR();
+      rec.lang = opts.lang || 'zh-CN';
+      rec.continuous = false;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      var finalText = '';
+      rec.onresult = function (e) {
+        var interim = '';
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          var r = e.results[i];
+          if (r.isFinal) finalText += r[0].transcript;
+          else interim += r[0].transcript;
+        }
+        if (opts.onResult) opts.onResult(finalText + interim, !!finalText && e.results[e.results.length - 1].isFinal);
+      };
+      rec.onerror = function (e) { if (opts.onError) opts.onError(e); };
+      rec.onend = function () { if (opts.onEnd) opts.onEnd(finalText); };
+      try { rec.start(); } catch (e) { if (opts.onError) opts.onError(e); }
+      return rec;
+    }
+
+    return {
+      supportedTTS: supportedTTS, supportedASR: supportedASR,
+      speak: speak, stopSpeak: stopSpeak, listen: listen,
+      isSpeaking: function () { return speaking; },
+    };
+  })();
+
+  var voiceTimer = null;
+  var voiceRecognizer = null;
+
+  function startVoiceInterview(positionId, difficultyId, label) {
+    var position = bank.findPosition(positionId) || bank.POSITIONS[0];
+    var difficulty = bank.findDifficulty(difficultyId) || bank.DIFFICULTIES[0];
+    var questions = bank.getQuestions(position.id, difficulty.id);
+    var displayName = label ? decodeURIComponent(label) : position.name;
+
+    // 复用 state.iv 承载题目/答案/评分数据，电话页只做交互层
+    state.iv = {
+      positionId: position.id, difficultyId: difficulty.id,
+      positionName: displayName, difficultyName: difficulty.name,
+      questions: questions, answers: [], index: 0, phase: 'main',
+      messages: [], msgSeq: 0, hintVisible: false, thinking: false, finished: false,
+      startAt: Date.now(),
+    };
+    state.voice = { phase: 'incoming', status: '邀请你进行语音面试...', liveText: '', inputMode: 'voice' };
+
+    setTab('interview');
+    renderVoice();
+
+    if (voiceTimer) clearInterval(voiceTimer);
+    voiceTimer = setInterval(function () {
+      var el = $('voiceTimerTop');
+      if (el && state.iv) el.textContent = ai.formatDuration(Math.floor((Date.now() - state.iv.startAt) / 1000));
+    }, 1000);
+  }
+
+  function stopVoiceResources() {
+    if (voiceTimer) { clearInterval(voiceTimer); voiceTimer = null; }
+    if (voiceRecognizer) { try { voiceRecognizer.stop(); } catch (e) {} voiceRecognizer = null; }
+    Speech.stopSpeak();
+  }
+
+  // 来电邀请态
+  function renderVoiceIncoming() {
+    $('page-interview').innerHTML = ''
+      + '<div class="call-page incoming">'
+      + ' <div class="call-statusbar"><span class="cs-time">' + ai.formatDuration(0) + '</span>'
+      + '  <span class="cs-pill"><i></i>' + ai.formatDuration(0) + '</span><span class="cs-mic">◉</span></div>'
+      + ' <div class="call-nav"><span class="call-back" id="voiceBack">‹</span><span class="call-nav-title">语音面试</span><span class="call-nav-tools">🎙 ◉</span></div>'
+      + ' <div class="call-center">'
+      + '  <div class="call-avatar-wrap"><div class="call-avatar"><img src="/mini-assets/interviewer-avatar.png" alt="" onerror="this.style.display=\'none\'"><span class="call-avatar-fb">AI</span></div></div>'
+      + '  <div class="call-name">AI 面试官</div>'
+      + '  <div class="call-sub">' + esc(state.voice.status) + '</div>'
+      + ' </div>'
+      + ' <div class="call-actions">'
+      + '  <div class="call-btn-wrap"><button class="call-btn reject" id="voiceReject">⌕</button><span>拒绝</span></div>'
+      + '  <div class="call-btn-wrap"><button class="call-btn accept" id="voiceAccept">⌁</button><span>接听</span></div>'
+      + ' </div>'
+      + '</div>';
+    $('voiceBack').onclick = function () { stopVoiceResources(); navigate('home'); };
+    $('voiceReject').onclick = function () {
+      stopVoiceResources();
+      showModal({ title: '拒绝来电', content: '确定不接听这次语音面试吗？', buttons: [
+        { text: '再想想', primary: true },
+        { text: '确定拒绝', onClick: function () { navigate('home'); } },
+      ] });
+    };
+    $('voiceAccept').onclick = function () {
+      state.voice.phase = 'connected';
+      state.iv.startAt = Date.now();
+      renderVoice();
+      voiceSpeakCurrent();
+    };
+  }
+
+  // 通话中态
+  function renderVoice() {
+    if (!state.iv || !state.voice) return;
+    if (state.voice.phase === 'incoming') { renderVoiceIncoming(); return; }
+
+    var v = state.voice;
+    var iv = state.iv;
+    var speaking = v.status === 'AI 正在提问…';
+    var wave = speaking ? '<div class="call-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>' : '';
+    var qNo = Math.min(iv.index + 1, iv.questions.length);
+    // AI 题目字幕常驻显示；用户语音实时转写单独气泡
+    var aiBubble = v.currentText
+      ? '<div class="call-ai-text">' + esc(v.currentText) + '</div>' : '';
+    var liveBubble = v.liveText
+      ? '<div class="call-live-bubble">' + esc(v.liveText) + '</div>' : '';
+
+    $('page-interview').innerHTML = ''
+      + '<div class="call-page connected">'
+      + ' <div class="call-statusbar"><span class="cs-time">' + ai.formatDuration(Math.floor((Date.now() - iv.startAt) / 1000)) + '</span>'
+      + '  <span class="cs-pill"><i></i><span id="voiceTimerTop">' + ai.formatDuration(Math.floor((Date.now() - iv.startAt) / 1000)) + '</span></span><span class="cs-mic">◉</span></div>'
+      + ' <div class="call-nav"><span class="call-back" id="voiceBack">‹</span><span class="call-nav-title">语音面试</span><span class="call-nav-tools">🎙 ◉</span></div>'
+      + ' <div class="call-center">'
+      + '  <div class="call-avatar-wrap' + (speaking ? ' speaking' : '') + '"><div class="call-avatar"><img src="/mini-assets/interviewer-avatar.png" alt="" onerror="this.style.display=\'none\'"><span class="call-avatar-fb">AI</span></div></div>'
+      + '  <div class="call-name">AI 面试官</div>'
+      + '  <div class="call-sub" id="voiceStatus">' + esc(v.status) + '</div>'
+      + '  ' + wave
+      + '  <div class="call-qno">第 ' + qNo + ' / ' + iv.questions.length + ' 题</div>'
+      + '  ' + aiBubble
+      + '  ' + liveBubble
+      + ' </div>'
+      + ' <div class="call-controls">'
+      + '  <div class="call-mode-switch"><span class="' + (v.inputMode === 'voice' ? 'active' : '') + '" id="modeVoice">🎤 说话</span><span class="' + (v.inputMode === 'text' ? 'active' : '') + '" id="modeText">⌨ 打字</span></div>'
+      + '  <div id="voiceInputArea">' + (v.inputMode === 'voice'
+          ? '<button class="call-ptt ' + (v.listening ? 'listening' : '') + '" id="voicePtt">' + (v.listening ? '松开发送' : '按住说话 / 点击开始') + '</button>'
+          : '<div class="call-textbar"><input id="voiceText" type="text" placeholder="输入你的回答…"><button id="voiceTextSend">发送</button></div>') + '</div>'
+      + '  <button class="call-hangup" id="voiceHangup">📕 挂断</button>'
+      + ' </div>'
+      + '</div>';
+
+    $('voiceBack').onclick = function () { confirmVoiceHangup(); };
+    $('voiceHangup').onclick = function () { confirmVoiceHangup(); };
+    $('modeVoice').onclick = function () { stopListening(); v.inputMode = 'voice'; renderVoice(); };
+    $('modeText').onclick = function () { stopListening(); v.inputMode = 'text'; renderVoice(); };
+    if (v.inputMode === 'voice') {
+      var ptt = $('voicePtt');
+      ptt.ontouchstart = function (e) { e.preventDefault(); startListening(); };
+      ptt.ontouchend = function (e) { e.preventDefault(); stopListening(true); };
+      ptt.onmousedown = function (e) { e.preventDefault(); startListening(); };
+      ptt.onmouseup = function (e) { e.preventDefault(); stopListening(true); };
+      ptt.onclick = function (e) {
+        // 桌面端单击：开始/结束一次识别
+        if (!v.listening) startListening(); else stopListening(true);
+      };
+    } else {
+      var input = $('voiceText');
+      var send = $('voiceTextSend');
+      function sendText() {
+        var t = input.value.trim();
+        if (t.length < 2) { toast('请多说几句'); return; }
+        commitVoiceAnswer(t);
+      }
+      send.onclick = sendText;
+      input.onkeydown = function (e) { if (e.key === 'Enter') sendText(); };
+    }
+  }
+
+  function confirmVoiceHangup() {
+    showModal({ title: '结束面试', content: '确定挂断吗？本次作答将生成评估报告。', buttons: [
+      { text: '继续面试', primary: true },
+      { text: '确认挂断', onClick: function () { finishVoiceInterview(); } },
+    ] });
+  }
+
+  // AI 朗读当前问题；朗读中显示波形，结束后进入"请作答"
+  function voiceSpeakCurrent() {
+    var iv = state.iv;
+    var v = state.voice;
+    if (!iv || !v || iv.finished) return;
+    var q = iv.questions[iv.index];
+    if (!q) { finishVoiceInterview(); return; }
+    var text = (iv.index === 0 && !iv.messages.length)
+      ? '你好，我是今天的 AI 面试官。' + q.text
+      : q.text;
+    v.status = 'AI 正在提问…';
+    v.liveText = '';
+    v.currentText = text;   // 题目字幕，常驻显示
+    renderVoice();
+    Speech.speak(text, {
+      onend: function () {
+        if (!state.voice || state.voice.phase !== 'connected' || state.iv.finished) return;
+        state.voice.status = '请作答…';
+        renderVoice();
+        if (state.voice.inputMode === 'voice') startListening();
+      },
+    });
+  }
+
+  function startListening() {
+    var v = state.voice;
+    if (!v || v.listening || state.iv.thinking || state.iv.finished) return;
+    v.listening = true;
+    v.liveText = '';
+    renderVoice();
+    voiceRecognizer = Speech.listen({
+      onResult: function (text, isFinal) {
+        if (!state.voice) return;
+        state.voice.liveText = text;
+        var el = $('voiceStatus');
+        var bubble = document.querySelector('.call-live-bubble');
+        if (!bubble && el) {
+          bubble = document.createElement('div');
+          bubble.className = 'call-live-bubble';
+          el.parentNode.appendChild(bubble);
+        }
+        if (bubble) bubble.textContent = text;
+      },
+      onError: function (e) {
+        if (!state.voice) return;
+        state.voice.listening = false;
+        toast('语音识别失败，请用打字作答');
+        state.voice.inputMode = 'text';
+        renderVoice();
+      },
+      onEnd: function (finalText) {
+        if (!state.voice) return;
+        state.voice.listening = false;
+        if (finalText && finalText.trim().length >= 2) commitVoiceAnswer(finalText.trim());
+        else { state.voice.liveText = ''; renderVoice(); }
+      },
+    });
+  }
+
+  function stopListening(commit) {
+    var v = state.voice;
+    if (!v) return;
+    if (voiceRecognizer) {
+      try { voiceRecognizer.stop(); } catch (e) {}
+      voiceRecognizer = null;
+    }
+    v.listening = false;
+    if (commit) {
+      var t = v.liveText && v.liveText.trim();
+      if (t && t.length >= 2) commitVoiceAnswer(t);
+      else { v.liveText = ''; renderVoice(); }
+    }
+  }
+
+  // 提交一次作答：写入 state.iv 的答案，AI 追问或进入下一题
+  function commitVoiceAnswer(answer) {
+    var iv = state.iv;
+    var v = state.voice;
+    if (!iv || !v || iv.thinking || iv.finished) return;
+    stopListening(false);
+    Speech.stopSpeak();
+
+    pushUser(answer);
+    var idx = iv.index;
+    if (iv.phase === 'main') iv.answers[idx] = answer;
+    else iv.answers[idx] = (iv.answers[idx] || '') + '\n' + answer;
+
+    iv.thinking = true;
+    v.status = '正在思考…';
+    v.liveText = '';
+    v.currentText = '';
+    renderVoice();
+
+    var phase = iv.phase;
+    setTimeout(function () {
+      if (!state.iv || state.iv !== iv || state.iv.finished) return;
+      iv.thinking = false;
+      if (phase === 'main') {
+        var q = iv.questions[idx];
+        var follow = ai.generateFollowUp ? ai.generateFollowUp(q, answer, idx) : '能结合具体例子再展开讲讲吗？';
+        iv.phase = 'followup';
+        pushAI(follow, 'followup', { category: '追问' });
+        // 让追问也走朗读
+        v.status = 'AI 正在提问…';
+        v.currentText = follow;
+        renderVoice();
+        Speech.speak(follow, { onend: function () {
+          if (!state.voice || state.iv.finished) return;
+          state.voice.status = '请作答…';
+          renderVoice();
+          if (state.voice.inputMode === 'voice') startListening();
+        } });
+      } else {
+        var next = iv.index + 1;
+        if (next >= iv.questions.length) { finishVoiceInterview(); return; }
+        iv.index = next;
+        iv.phase = 'main';
+        voiceSpeakCurrent();
+      }
+    }, 900);
+  }
+
+  // 挂断后复用报告生成逻辑，与文字面试一致
+  function finishVoiceInterview() {
+    var iv = state.iv;
+    if (!iv || iv.finished) return;
+    stopVoiceResources();
+    iv.finished = true;
+    iv.thinking = false;
+    state.voice.phase = 'hangup';
+    state.voice.status = '面试结束，正在生成报告…';
+    state.voice.liveText = '';
+    renderVoice();
+
+    var durationSec = Math.floor((Date.now() - iv.startAt) / 1000);
+    var report = ai.generateReport({
+      questions: iv.questions, answers: iv.answers,
+      positionName: iv.positionName, difficultyName: iv.difficultyName, durationSec: durationSec,
+    });
+    var record = {
+      id: String(Date.now()),
+      positionId: iv.positionId, difficultyId: iv.difficultyId,
+      positionName: iv.positionName, difficultyName: iv.difficultyName,
+      date: ai.formatDate(new Date()),
+      totalScore: report.totalScore, grade: report.grade,
+      summary: report.summary, suggestion: report.suggestion,
+      dimensions: report.dimensions, reviews: report.reviews,
+      answeredCount: report.answeredCount, durationSec: durationSec,
+    };
+    store.add(record);
+    window.__lastReport = record;
+    setTimeout(function () { navigate('report', 'id=' + record.id); }, 1200);
   }
 
   // ---------- 报告 ----------
