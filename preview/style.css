@@ -373,3 +373,56 @@ body {
   body { padding: 40px 0 0; }
   .device { width: 100%; height: calc(100vh - 40px); max-height: none; border-width: 0; border-radius: 0; box-shadow: none; }
 }
+
+/* ============ 对话式面试 ============ */
+.chat-page { display: flex; flex-direction: column; height: 100%; background: var(--bg); }
+.chat-head {
+  height: 58px; flex-shrink: 0; background: var(--green-deep); color: #fff;
+  display: flex; align-items: center; padding: 0 14px; gap: 10px;
+}
+.chat-avatar {
+  width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px;
+  background: linear-gradient(135deg, var(--green-light), var(--green));
+  color: #fff; font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.chat-avatar.lg { width: 36px; height: 36px; }
+.chat-head-txt { flex: 1; display: flex; flex-direction: column; }
+.chat-head-txt b { font-size: 14px; }
+.chat-head-txt span { font-size: 10px; color: #b9c4a8; margin-top: 2px; }
+.chat-timer { font-size: 12px; color: #d5ddcc; font-variant-numeric: tabular-nums; }
+.chat-exit { font-size: 11px; color: #d5ddcc; border: 1px solid rgba(255,255,255,.3); border-radius: 20px; padding: 4px 10px; cursor: pointer; }
+.chat-progress { display: flex; align-items: center; gap: 10px; padding: 10px 16px 8px; background: #fff; flex-shrink: 0; }
+.chat-track { flex: 1; height: 5px; background: #eef0e8; border-radius: 6px; overflow: hidden; }
+.chat-fill { height: 100%; background: linear-gradient(90deg, var(--green-light), var(--green)); border-radius: 6px; transition: width .3s; }
+.chat-progress span { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.chat-list { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 14px 24px; }
+.chat-list::-webkit-scrollbar { width: 0; }
+.chat-row { display: flex; margin-bottom: 18px; align-items: flex-start; }
+.chat-row.user { justify-content: flex-end; }
+.chat-col { display: flex; flex-direction: column; max-width: 78%; margin-left: 8px; }
+.chat-cat { align-self: flex-start; font-size: 10px; color: var(--green); background: var(--green-soft); padding: 3px 9px; border-radius: 20px; margin-bottom: 7px; }
+.chat-bubble { padding: 11px 13px; border-radius: 14px; font-size: 13px; line-height: 1.7; word-break: break-word; }
+.ai-b { background: #fff; border-top-left-radius: 4px; box-shadow: 0 3px 12px rgba(37,50,28,.05); color: var(--ink); }
+.ai-b.soft { background: var(--green-soft); }
+.ai-b.follow { background: #f0f5e6; border-left: 3px solid var(--green); }
+.user-b { background: var(--green); color: #fff; border-top-right-radius: 4px; max-width: 82%; }
+.chat-hint { margin-top: 8px; background: #f6f9ee; border-radius: 8px; padding: 9px 11px; font-size: 11px; color: #55603f; line-height: 1.6; }
+.chat-hint b { color: var(--green-deep); display: block; margin-bottom: 3px; }
+.chat-hint-toggle { align-self: flex-start; margin-top: 8px; font-size: 11px; color: var(--green); cursor: pointer; }
+.chat-typing { display: flex; gap: 4px; background: #fff; padding: 12px 14px; border-radius: 14px; border-top-left-radius: 4px; margin-left: 8px; }
+.chat-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--green-light); animation: blink 1.2s infinite; }
+.chat-typing i:nth-child(2) { animation-delay: .2s; }
+.chat-typing i:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%,60%,100% { opacity: .3; } 30% { opacity: 1; } }
+.chat-inputbar { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: #fff; flex-shrink: 0; }
+.chat-input {
+  flex: 1; min-height: 38px; max-height: 90px; resize: none;
+  border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px;
+  font-size: 13px; line-height: 1.5; font-family: inherit; color: var(--ink);
+  background: var(--bg); outline: none;
+}
+.chat-input:focus { border-color: var(--green); }
+.chat-input-actions { display: flex; align-items: center; gap: 8px; }
+.chat-skip { font-size: 12px; color: var(--muted); cursor: pointer; }
+.chat-send { font-size: 13px; font-weight: 600; color: #fff; background: var(--green); padding: 9px 14px; border-radius: 10px; cursor: pointer; }
