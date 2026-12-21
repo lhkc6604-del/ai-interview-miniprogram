@@ -32,5 +32,5 @@
     <button class="rec-btn primary" bindtap="goProfileManual">手动填写</button>
   </view>
 
-  <text class="rec-footnote">识别仅在本机进行 · 不会上传你的简历</text>
+  <text class="rec-footnote">您上传的简历仅作为本次面试练习素材，隐私信息严格保护</text>
 </view>
