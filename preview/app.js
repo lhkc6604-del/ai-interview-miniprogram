@@ -68,6 +68,7 @@
   // ---------- 路由 / 页面切换 ----------
   function setTab(tab, skipNav) {
     state.tab = tab;
+    if ($('navBack')) $('navBack').style.display = 'none';
     document.querySelectorAll('.tab-item').forEach(function (el) {
       el.classList.toggle('active', el.dataset.tab === tab);
     });
@@ -130,6 +131,7 @@
   function renderHome() {
     if (state.view === 'prepare') { renderPrepare(); return; }
     if (state.view === 'setup') { renderSetup(); return; }
+    if ($('navBack')) $('navBack').style.display = 'none';
     var html = ''
       + '<div class="hero"><img src="/mini-assets/hero-scene.jpg" alt=""><div class="hero-fade"></div></div>'
       + '<div class="home-content">'
@@ -260,9 +262,9 @@
       + ' <input type="file" id="resumeInput" accept=".pdf,.doc,.docx,.txt" style="display:none">'
       + ' <input type="file" id="resumeImageInput" accept="image/*" style="display:none">'
       + ' <div class="bottom-bar"><button class="primary-btn" id="btnPrepareStart">开始模拟面试 →</button></div>'
-      + ' <div class="prepare-back" id="prepareBack">‹ 返回首页</div>'
       + '</div>'
       + sheetHtml;
+    $('navBack').style.display = 'block';
 
     $('mainCard').onclick = function () {
       p.activeGroup = p.selectedGroupId || p.activeGroup;
@@ -282,7 +284,7 @@
     };
     if ($('resumeFileDel')) $('resumeFileDel').onclick = function (e) { e.stopPropagation(); p.resumeName = ''; p.resumeKind = ''; renderPrepare(); };
     if ($('resumeImageDel')) $('resumeImageDel').onclick = function (e) { e.stopPropagation(); p.resumeName = ''; p.resumeKind = ''; renderPrepare(); };
-    $('prepareBack').onclick = function () { state.view = 'home'; renderHome(); };
+    $('navBack').onclick = function () { state.view = 'home'; renderHome(); };
     $('btnPrepareStart').onclick = function () {
       if (!p.selectedBank) { p.showPicker = true; renderPrepare(); toast('请先选择岗位'); return; }
       state.selectedPosition = p.selectedBank;
