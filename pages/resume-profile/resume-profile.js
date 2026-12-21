@@ -1,5 +1,6 @@
 const app = getApp();
 const parser = require('../../utils/resume-parser.js');
+const resumeStore = require('../../utils/resume-store.js');
 
 Page({
   data: {
@@ -67,7 +68,12 @@ Page({
     });
     app.globalData.resumeDraft = draft;
 
-    wx.showToast({ title: '简历已确认', icon: 'success' });
+    // 写入本机存档：下次进入准备页可直接复用，无需二次上传
+    const record = resumeStore.buildRecord(profile, draft);
+    record.sections = parser.buildSections(profile).length;
+    resumeStore.save(record);
+
+    wx.showToast({ title: '简历已保存', icon: 'success' });
     setTimeout(function () { wx.navigateBack(); }, 600);
   },
 
@@ -84,6 +90,7 @@ Page({
       confirmColor: '#c0392b',
       success: function (res) {
         if (!res.confirm) return;
+        resumeStore.clear();
         app.globalData.resumeDraft = null;
         app.globalData.resumeProfile = null;
         wx.showToast({ title: '已删除', icon: 'success' });
