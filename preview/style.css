@@ -463,8 +463,8 @@ body {
 .prepare-page .info-text { margin-top: 5px; font-size: 11px; color: #6f7b5c; line-height: 1.6; }
 .prepare-page .bottom-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 16px; background: linear-gradient(to top, var(--bg) 70%, transparent); }
 .prepare-back { text-align: center; font-size: 12px; color: var(--muted); margin-top: 16px; cursor: pointer; }
-.picker-mask { position: absolute; inset: 0; background: rgba(20,28,18,.5); display: flex; align-items: flex-end; z-index: 30; }
-.picker-sheet { width: 100%; max-height: 88%; overflow-y: auto; background: #fff; border-radius: 20px 20px 0 0; padding: 22px 20px 20px; box-sizing: border-box; }
+.picker-mask { position: absolute; inset: 0; background: #fff; z-index: 30; }
+.picker-sheet { width: 100%; height: 100%; overflow-y: auto; background: #fff; border-radius: 0; padding: 22px 20px 20px; box-sizing: border-box; }
 .picker-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .picker-title { font-size: 17px; font-weight: 700; color: var(--ink); }
 .picker-close { font-size: 16px; color: var(--muted); cursor: pointer; padding: 4px; }
@@ -476,7 +476,7 @@ body {
 .sheet-btn { width: 100%; margin-top: 20px; background: var(--green); color: #fff; font-size: 15px; font-weight: 600; border-radius: 24px; padding: 12px 0; border: none; }
 
 /* ============ 岗位两级联动选择（覆盖旧弹层）============ */
-.picker-sheet { height: 82%; display: flex; flex-direction: column; padding: 20px 0 14px; overflow: hidden; }
+.picker-sheet { height: 100%; display: flex; flex-direction: column; padding: 44px 0 14px; overflow: hidden; }
 .picker-sheet .picker-head { padding: 0 20px 14px; }
 .picked-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 0 20px 14px; border-bottom: 1px solid var(--line); }
 .picked-label { font-size: 13px; color: var(--muted); }
@@ -491,6 +491,4 @@ body {
 .child-item { position: relative; padding: 16px 18px; font-size: 13px; color: var(--ink); border-bottom: 1px solid var(--line); cursor: pointer; }
 .child-item.active { color: var(--green-deep); font-weight: 600; background: #f8fbf2; }
 .child-check { position: absolute; top: 50%; right: 18px; transform: translateY(-50%); width: 18px; height: 18px; border-radius: 50%; background: var(--green); color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; }
-.picker-sheet .difficulty-area { padding: 14px 20px 6px; flex: none; }
-.picker-sheet .difficulty-label { font-size: 13px; font-weight: 600; color: var(--green-deep); margin-bottom: 10px; }
 .picker-sheet .sheet-btn { flex: none; margin: 12px 20px 0; }
