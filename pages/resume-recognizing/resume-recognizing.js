@@ -6,12 +6,27 @@ Page({
     phase: 'recognizing',   // recognizing | failed
     progress: 8,
     tip: '正在读取简历截图…',
+    failReason: '',
+  },
+
+  mapError: function (err) {
+    const msg = String((err && (err.message || err.errMsg)) || err || '');
+    if (msg.indexOf('login') >= 0 || msg.indexOf('登录') >= 0) {
+      return 'AI 识别需要先登录，请登录后重试，或选择手动填写。';
+    }
+    if (msg.indexOf('quota') >= 0 || msg.indexOf('额度') >= 0) {
+      return 'AI 识别额度暂时用完，请稍后重试，或选择手动填写。';
+    }
+    if (msg.indexOf('网络') >= 0 || msg.indexOf('network') >= 0) {
+      return '网络连接失败，请检查网络后重试。';
+    }
+    return '识别失败：' + msg.slice(0, 60);
   },
 
   onLoad: function () {
     const draft = app.globalData.resumeDraft;
     if (!draft || !draft.path) {
-      this.setData({ phase: 'failed' });
+      this.setData({ phase: 'failed', failReason: '简历图片不可用，请重新上传。' });
       return;
     }
 
@@ -36,16 +51,17 @@ Page({
       that.setData({ tip: tips[tipIndex] });
     }, 460);
 
-    parser.parseResume(draft, function (err, profile) {
+    parser.parseResume(draft, function (err, profile, meta) {
       that.clearTimers();
       if (err) {
-        that.setData({ phase: 'failed' });
+        that.setData({ phase: 'failed', failReason: that.mapError(err) });
         return;
       }
       const result = Object.assign({}, profile, {
         source: 'image',
         imagePath: draft.path,
         imageName: draft.name,
+        recognizedBy: (meta && meta.isReal) ? 'ai' : 'mock',
       });
       app.globalData.resumeProfile = result;
       that.setData({ progress: 100, tip: '识别完成，正在整理结果…' });
