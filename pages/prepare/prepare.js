@@ -150,11 +150,9 @@ Page({
           tags: [],
           confirmed: false,
         };
-        // 图片走识别链路，文档走预览确认页
+        // 图片与 PDF/文档统一走同一条识别链路，识别过程与结果格式完全一致
         wx.navigateTo({
-          url: isImage
-            ? '/pages/resume-recognizing/resume-recognizing'
-            : '/pages/resume-confirm/resume-confirm',
+          url: '/pages/resume-recognizing/resume-recognizing',
         });
       },
       fail: function (err) {
