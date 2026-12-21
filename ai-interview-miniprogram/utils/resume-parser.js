@@ -111,6 +111,7 @@ function buildSections(profile) {
         title: title,
         icon: title.charAt(0) || '项',
         count: items.length,
+        custom: !!sec.custom,       // 用户新增的自定义大项
         summary: summaryParts.join(' · ') + (items.length > 2 ? ' …' : ''),
       };
     });
@@ -156,8 +157,21 @@ function isProfileUsable(profile) {
 }
 
 // 编辑页读取某个板块的原始内容（真实大项返回 title+items；旧板块返回字段定义+值）
+// 用户可新增的自定义大项上限
+var MAX_CUSTOM_SECTIONS = 3;
+
+// 统计 profile 中用户新增的自定义大项数量
+function countCustomSections(profile) {
+  if (!profile || !Array.isArray(profile.sections)) return 0;
+  return profile.sections.filter(function (s) { return s && s.custom; }).length;
+}
+
+// 新增模式：key === 'new' 时返回一个空的 real 大项，index=-1 表示追加
 function getSectionForEdit(profile, key) {
   if (!profile || !key) return null;
+  if (key === 'new') {
+    return { type: 'real', index: -1, title: '新增自定义大项', items: [] };
+  }
   if (key.indexOf('sec_') === 0) {
     var idx = parseInt(key.slice(4), 10);
     var sec = (profile.sections || [])[idx];
@@ -167,6 +181,7 @@ function getSectionForEdit(profile, key) {
       index: idx,
       title: sec.title,
       items: (sec.items || []).slice(),
+      custom: !!sec.custom,
     };
   }
   var def = SECTION_DEFS.find(function (d) { return d.key === key; });
@@ -382,6 +397,8 @@ module.exports = {
   emptyProfile: emptyProfile,
   buildSections: buildSections,
   isProfileUsable: isProfileUsable,
+  MAX_CUSTOM_SECTIONS: MAX_CUSTOM_SECTIONS,
+  countCustomSections: countCustomSections,
   getSectionForEdit: getSectionForEdit,
   hasValue: hasValue,
   resolveOptions: resolveOptions,
