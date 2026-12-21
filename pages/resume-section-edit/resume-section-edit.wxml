@@ -1,0 +1,67 @@
+<view class="edit-page">
+  <view class="edit-head">
+    <view class="edit-head-icon">✎</view>
+    <view>
+      <view class="edit-head-title">{{title}}</view>
+      <view class="edit-head-sub">编辑完成后点保存</view>
+    </view>
+  </view>
+
+  <view class="field-list">
+    <view class="field" wx:for="{{fields}}" wx:key="key" wx:for-item="f" wx:for-index="idx">
+      <block wx:if="{{f.type === 'picker'}}">
+        <text class="field-label">{{f.label}}</text>
+        <picker mode="selector" range="{{f.options}}" value="{{f.pickerIndex}}" data-idx="{{idx}}" bindchange="onPickerChange">
+          <view class="field-input picker-value">
+            <text>{{f.value || '请选择'}}</text>
+            <text class="picker-caret">⌄</text>
+          </view>
+        </picker>
+      </block>
+
+      <block wx:elif="{{f.type === 'textarea'}}">
+        <text class="field-label">{{f.label}}</text>
+        <textarea
+          class="field-area"
+          data-idx="{{idx}}"
+          value="{{f.value}}"
+          bindinput="onFieldInput"
+          placeholder="{{f.placeholder}}"
+          maxlength="1000"
+          auto-height
+        ></textarea>
+      </block>
+
+      <block wx:elif="{{f.type === 'tags'}}">
+        <text class="field-label">{{f.label}}</text>
+        <view class="tag-list">
+          <view
+            class="tag-item {{(f.value || []).indexOf(tag) >= 0 ? 'active' : ''}}"
+            wx:for="{{f.options}}"
+            wx:for-item="tag"
+            wx:key="*this"
+            data-idx="{{idx}}"
+            data-tag="{{tag}}"
+            bindtap="toggleTag"
+          >{{tag}}</view>
+        </view>
+      </block>
+
+      <block wx:else>
+        <text class="field-label">{{f.label}}</text>
+        <input
+          class="field-input"
+          type="{{f.type === 'number' ? 'number' : 'text'}}"
+          data-idx="{{idx}}"
+          value="{{f.value}}"
+          bindinput="onFieldInput"
+          placeholder="{{f.placeholder}}"
+        />
+      </block>
+    </view>
+  </view>
+
+  <view class="save-bar">
+    <button class="save-btn" bindtap="saveSection">保存</button>
+  </view>
+</view>
