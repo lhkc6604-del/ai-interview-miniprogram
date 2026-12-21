@@ -1,6 +1,6 @@
 // 本文件由 preview/sync-data.js 自动生成，请勿手动修改。
 // 数据源：ai-interview-miniprogram/utils/*
-// 生成时间：2026-12-21T14:00:15.713Z
+// 生成时间：2026-12-21T14:13:03.237Z
 window.AppData = window.AppData || {};
 window.AppData.positions = {"groups":[{"id":"tech","name":"技术研发","icon":"</>","color":"#EEF2FF","accent":"#4F46E5","children":[{"id":"fe","name":"前端开发工程师","bank":"frontend"},{"id":"web","name":"Web 前端工程师","bank":"frontend"},{"id":"mini","name":"小程序工程师","bank":"frontend"},{"id":"full","name":"全栈工程师（前端向）","bank":"frontend"}]},{"id":"product","name":"产品设计","icon":"◈","color":"#EFF6FF","accent":"#2563EB","children":[{"id":"pm","name":"产品经理","bank":"product"},{"id":"gpm","name":"增长产品经理","bank":"product"},{"id":"bpm","name":"B 端产品经理","bank":"product"},{"id":"ur","name":"用户研究员","bank":"product"}]},{"id":"data","name":"数据智能","icon":"▤","color":"#ECFEFF","accent":"#0891B2","children":[{"id":"da","name":"数据分析师","bank":"data"},{"id":"ba","name":"商业分析师","bank":"data"},{"id":"bi","name":"BI 工程师","bank":"data"},{"id":"do","name":"数据运营","bank":"data"}]},{"id":"operation","name":"市场运营","icon":"✦","color":"#FEF3EC","accent":"#EA580C","children":[{"id":"op","name":"运营策划","bank":"operation"},{"id":"uo","name":"用户运营","bank":"operation"},{"id":"co","name":"内容运营","bank":"operation"},{"id":"go","name":"增长运营","bank":"operation"}]}]};
 
@@ -833,6 +833,22 @@ function buildSections(profile) {
   return sections;
 }
 
+// 识别结果质量校验：避免只提到一个空标题（如 "Personal resume"）就当成功。
+// 真实简历至少有一个大项且含实质内容；空大项/极少内容视为质量不达标。
+function isProfileUsable(profile) {
+  if (!profile || !Array.isArray(profile.sections) || !profile.sections.length) return false;
+  var totalItems = 0;
+  var totalChars = 0;
+  profile.sections.forEach(function (s) {
+    var items = Array.isArray(s.items) ? s.items : [];
+    totalItems += items.length;
+    items.forEach(function (it) { totalChars += String(it || '').length; });
+  });
+  if (totalItems < 1 || totalChars < 20) return false;
+  if (profile.sections.length === 1 && totalChars < 30) return false;
+  return true;
+}
+
 // 编辑页读取某个板块的原始内容（真实大项返回 title+items；旧板块返回字段定义+值）
 function getSectionForEdit(profile, key) {
   if (!profile || !key) return null;
@@ -1059,6 +1075,7 @@ window.AppData.resumeParser = {
   RESUME_TEXT_USER_PREFIX: RESUME_TEXT_USER_PREFIX,
   emptyProfile: emptyProfile,
   buildSections: buildSections,
+  isProfileUsable: isProfileUsable,
   getSectionForEdit: getSectionForEdit,
   hasValue: hasValue,
   resolveOptions: resolveOptions,
