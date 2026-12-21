@@ -22,13 +22,7 @@ Page({
   },
 
   openPractice: function () {
-    wx.showModal({
-      title: '实战面试',
-      content: '实战面试会结合简历与 JD 定制真实场景，需要接入云 AI 能力。当前版本可先用「模拟面试」开口练习。',
-      showCancel: false,
-      confirmText: '知道了',
-      confirmColor: '#6b8e23',
-    });
+    wx.navigateTo({ url: '/pages/practice-prepare/practice-prepare' });
   },
 
   backHome: function () {
