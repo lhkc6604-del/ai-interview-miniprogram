@@ -8,9 +8,15 @@
 
   var state = {
     tab: 'home',
-    view: 'home',            // home | setup
+    view: 'home',            // home | prepare | setup
     selectedPosition: 'frontend',
     selectedDifficulty: 'basic',
+    prepare: {
+      position: '',
+      difficulty: 'basic',
+      resumeName: '',
+      showPicker: false,
+    },
     // 面试运行时
     iv: null,
     // 报告当前记录
@@ -118,6 +124,7 @@
   // ---------- 首页 ----------
   function renderHome() {
     var stats = store.stats();
+    if (state.view === 'prepare') { renderPrepare(); return; }
     if (state.view === 'setup') { renderSetup(); return; }
     var html = ''
       + '<div class="hero"><img src="/mini-assets/hero-scene.jpg" alt=""><div class="hero-fade"></div></div>'
@@ -136,7 +143,7 @@
       + '  <div class="home-stats"><span>已练习 ' + stats.count + ' 场</span><span class="stat-dot">·</span><span>最高 ' + stats.best + ' 分</span><span class="stat-dot">·</span><span>平均 ' + stats.average + ' 分</span></div>'
       + '</div>';
     $('page-home').innerHTML = html;
-    $('cardSimulate').onclick = function () { state.view = 'setup'; renderHome(); };
+    $('cardSimulate').onclick = function () { state.view = 'prepare'; renderHome(); };
     $('cardPractice').onclick = function () {
       showModal({ title: '实战面试', content: '实战面试会结合简历与 JD 定制真实场景，需要接入云 AI 能力。当前版本可先用「模拟面试」开口练习。' });
     };
@@ -188,6 +195,97 @@
     $('btnStart').onclick = function () {
       navigate('interview', 'position=' + state.selectedPosition + '&difficulty=' + state.selectedDifficulty);
     };
+  }
+
+  // ---------- 准备页（方案 C：岗位主卡 + 简历可选横条）----------
+  function renderPrepare() {
+    var p = state.prepare;
+    var posName = p.position ? (bank.findPosition(p.position) || {}).name : '';
+    var diff = bank.findDifficulty(p.difficulty);
+    var count = diff ? diff.count : 5;
+    var minutes = diff ? diff.minutes : 8;
+
+    var posHtml = bank.POSITIONS.map(function (item) {
+      var active = item.id === p.position ? ' active' : '';
+      var check = item.id === p.position ? '<span class="position-check">✓</span>' : '';
+      return '<div class="position-card' + active + '" data-id="' + item.id + '">'
+        + '<div class="position-icon" style="background:' + item.color + ';color:' + item.accent + '">' + esc(item.icon) + '</div>'
+        + '<span class="position-name">' + esc(item.name) + '</span>'
+        + '<span class="position-desc">' + esc(item.desc) + '</span>' + check + '</div>';
+    }).join('');
+    var diffHtml = bank.DIFFICULTIES.map(function (d) {
+      var active = d.id === p.difficulty ? ' active' : '';
+      return '<div class="difficulty-item' + active + '" data-id="' + d.id + '">'
+        + '<span class="difficulty-name">' + esc(d.name) + '</span>'
+        + '<span class="difficulty-desc">' + esc(d.desc) + '</span></div>';
+    }).join('');
+
+    var sheetHtml = p.showPicker ? ''
+      + '<div class="picker-mask" id="pickerMask">'
+      + ' <div class="picker-sheet" id="pickerSheet">'
+      + '  <div class="picker-head"><span class="picker-title">选择岗位</span><span class="picker-close" id="pickerClose">✕</span></div>'
+      + '  <div class="section-label">面试岗位 · 必选</div>'
+      + '  <div class="position-grid">' + posHtml + '</div>'
+      + '  <div class="section-label">面试难度</div>'
+      + '  <div class="difficulty-row">' + diffHtml + '</div>'
+      + '  <button class="sheet-btn" id="sheetConfirm">确定 · ' + count + ' 题 / 约 ' + minutes + ' 分钟</button>'
+      + ' </div></div>' : '';
+
+    $('page-home').innerHTML = ''
+      + '<div class="prepare-page">'
+      + ' <div class="head"><span class="title">开始模拟面试</span>'
+      + '  <span class="subtitle">选好岗位就能开口练习，简历可以稍后再补。</span></div>'
+      + ' <div class="main-card" id="mainCard">'
+      + '  <div class="main-icon">◎</div>'
+      + '  <div class="main-text"><span class="main-title">选择岗位</span><span class="main-desc">必选 · 决定出题方向</span>'
+      + '   <span class="main-value' + (posName ? ' chosen' : '') + '">' + (posName ? esc(posName) : '前端 / 产品 / 数据 / 运营') + '</span></div>'
+      + '  <span class="main-arrow">›</span></div>'
+      + ' <div class="resume-card" id="resumeCard">'
+      + '  <div class="resume-icon">↑</div>'
+      + '  <div class="resume-text"><span class="resume-title">' + (p.resumeName ? '简历已选择' : '上传简历') + '</span>'
+      + '   <span class="resume-desc' + (p.resumeName ? ' file' : '') + '">' + (p.resumeName ? esc(p.resumeName) : '让题目更贴合你') + '</span></div>'
+      + '  <span class="optional-tag">可选</span>'
+      + '  ' + (p.resumeName ? '<span class="resume-del" id="resumeDel">×</span>' : '')
+      + ' </div>'
+      + ' <input type="file" id="resumeInput" accept=".pdf,.doc,.docx,.txt" style="display:none">'
+      + ' <div class="resume-note"><span>简历解析与定制出题将在下一阶段接入，当前仅记录文件名。</span></div>'
+      + ' <div class="info-card"><div class="info-icon">✧</div><div class="info-content">'
+      + '  <span class="info-title">本场面试</span>'
+      + '  <span class="info-text">' + count + ' 道精选题目 · 约 ' + minutes + ' 分钟 · 对话式作答</span>'
+      + '  <span class="info-text">AI 追问 + 即时多维评分报告</span>'
+      + ' </div></div>'
+      + ' <div class="bottom-bar"><button class="primary-btn" id="btnPrepareStart">开始模拟面试 →</button></div>'
+      + ' <div class="prepare-back" id="prepareBack">‹ 返回首页</div>'
+      + '</div>'
+      + sheetHtml;
+
+    $('mainCard').onclick = function () { p.showPicker = true; renderPrepare(); };
+    $('resumeCard').onclick = function () { $('resumeInput').click(); };
+    $('resumeInput').onchange = function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (f) { p.resumeName = f.name; renderPrepare(); toast('简历已选择'); }
+    };
+    if ($('resumeDel')) $('resumeDel').onclick = function (e) { e.stopPropagation(); p.resumeName = ''; renderPrepare(); };
+    $('prepareBack').onclick = function () { state.view = 'home'; renderHome(); };
+    $('btnPrepareStart').onclick = function () {
+      if (!p.position) { p.showPicker = true; renderPrepare(); toast('请先选择岗位'); return; }
+      state.selectedPosition = p.position;
+      state.selectedDifficulty = p.difficulty;
+      navigate('interview', 'position=' + p.position + '&difficulty=' + p.difficulty);
+    };
+
+    if (p.showPicker) {
+      $('pickerClose').onclick = function () { p.showPicker = false; renderPrepare(); };
+      $('pickerMask').onclick = function (e) { if (e.target === $('pickerMask')) { p.showPicker = false; renderPrepare(); } };
+      $('pickerSheet').onclick = function (e) { e.stopPropagation(); };
+      document.querySelectorAll('.picker-sheet .position-card').forEach(function (el) {
+        el.onclick = function () { p.position = el.dataset.id; renderPrepare(); };
+      });
+      document.querySelectorAll('.picker-sheet .difficulty-item').forEach(function (el) {
+        el.onclick = function () { p.difficulty = el.dataset.id; renderPrepare(); };
+      });
+      $('sheetConfirm').onclick = function () { p.showPicker = false; renderPrepare(); };
+    }
   }
 
   // ---------- 面试（对话式：主问题 → 动态追问 → 下一题）----------
