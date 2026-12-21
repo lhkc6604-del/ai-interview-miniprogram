@@ -1,0 +1,113 @@
+<view class="profile-page" wx:if="{{profile.name !== undefined}}">
+  <view class="top-card" bindtap="previewResume">
+    <image wx:if="{{imagePath}}" class="top-image" src="{{imagePath}}" mode="aspectFit"></image>
+    <view wx:else class="top-doc">
+      <view class="top-doc-icon">文</view>
+      <text class="top-doc-name">简历截图</text>
+      <text class="top-doc-hint">点击预览原图</text>
+    </view>
+    <view class="top-badge">{{isManual ? '手动填写' : '已识别'}}</view>
+  </view>
+
+  <view class="result-tip">
+    <view class="tip-dot"></view>
+    <text>{{sourceTip}}，请核对后修改</text>
+  </view>
+
+  <view class="group">
+    <view class="group-title">基本信息</view>
+    <view class="field-row">
+      <view class="field">
+        <text class="field-label">姓名</text>
+        <input class="field-input" data-field="name" value="{{profile.name}}" bindinput="onFieldInput" placeholder="请输入姓名" />
+      </view>
+      <view class="field">
+        <text class="field-label">性别</text>
+        <picker mode="selector" range="{{genderOptions}}" value="{{genderIndex}}" bindchange="onGenderChange">
+          <view class="field-input picker-value">{{profile.gender || '请选择'}}</view>
+        </picker>
+      </view>
+    </view>
+    <view class="field-row">
+      <view class="field">
+        <text class="field-label">年龄</text>
+        <input class="field-input" type="number" data-field="age" value="{{profile.age}}" bindinput="onFieldInput" placeholder="请输入年龄" />
+      </view>
+      <view class="field">
+        <text class="field-label">手机</text>
+        <input class="field-input" data-field="phone" value="{{profile.phone}}" bindinput="onFieldInput" placeholder="请输入手机号" />
+      </view>
+    </view>
+    <view class="field">
+      <text class="field-label">邮箱</text>
+      <input class="field-input" data-field="email" value="{{profile.email}}" bindinput="onFieldInput" placeholder="请输入邮箱" />
+    </view>
+  </view>
+
+  <view class="group">
+    <view class="group-title">教育背景</view>
+    <view class="field-row">
+      <view class="field">
+        <text class="field-label">学历</text>
+        <picker mode="selector" range="{{educationOptions}}" value="{{educationIndex}}" bindchange="onEducationChange">
+          <view class="field-input picker-value">{{profile.education || '请选择'}}</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="field-label">工作年限</text>
+        <input class="field-input" data-field="experienceYears" value="{{profile.experienceYears}}" bindinput="onFieldInput" placeholder="如 3年" />
+      </view>
+    </view>
+    <view class="field-row">
+      <view class="field">
+        <text class="field-label">学校</text>
+        <input class="field-input" data-field="school" value="{{profile.school}}" bindinput="onFieldInput" placeholder="请输入学校" />
+      </view>
+      <view class="field">
+        <text class="field-label">专业</text>
+        <input class="field-input" data-field="major" value="{{profile.major}}" bindinput="onFieldInput" placeholder="请输入专业" />
+      </view>
+    </view>
+  </view>
+
+  <view class="group">
+    <view class="group-title">求职意向</view>
+    <view class="field">
+      <text class="field-label">期望岗位</text>
+      <input class="field-input" data-field="targetPosition" value="{{profile.targetPosition}}" bindinput="onFieldInput" placeholder="请输入期望岗位" />
+    </view>
+  </view>
+
+  <view class="group">
+    <view class="group-title">个人经历</view>
+    <view class="field">
+      <text class="field-label">个人简介</text>
+      <textarea class="field-area" data-field="summary" value="{{profile.summary}}" bindinput="onFieldInput" placeholder="简单介绍自己" maxlength="500" auto-height></textarea>
+    </view>
+    <view class="field">
+      <text class="field-label">项目经历</text>
+      <textarea class="field-area" data-field="projects" value="{{profile.projects}}" bindinput="onFieldInput" placeholder="列出代表性项目" maxlength="1000" auto-height></textarea>
+    </view>
+  </view>
+
+  <view class="group">
+    <view class="group-title">技能标签 <text class="group-tip">可多选</text></view>
+    <view class="skill-list">
+      <view
+        class="skill-item {{(profile.skills || []).indexOf(item) >= 0 ? 'active' : ''}}"
+        wx:for="{{skillOptions}}"
+        wx:key="*this"
+        data-skill="{{item}}"
+        bindtap="toggleSkill"
+      >{{item}}</view>
+    </view>
+  </view>
+
+  <view class="notice">当前仅在本机保存，用于练习；识别结果由本地样例生成，可逐项修改。</view>
+
+  <view class="bottom-bar">
+    <button class="btn-ghost" bindtap="reUpload">重新上传</button>
+    <button class="btn-danger" bindtap="removeResume">删除</button>
+    <button class="btn-primary" bindtap="confirmUse">确认使用</button>
+  </view>
+</view>
