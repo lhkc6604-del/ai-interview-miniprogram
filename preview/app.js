@@ -7,6 +7,7 @@
   var store = window.AppData.store;
   var parser = window.AppData.resumeParser;
   var practical = window.AppData.practicalEngine;
+  var resumeStore = window.AppData.resumeStore;
 
   // ---------- 云端视觉识别（真实读取简历图片）----------
   // publicConfig 来自已激活的云服务环境；endpoint/publishableKey 可放前端。
@@ -344,6 +345,41 @@
       + '  <button class="sheet-btn" id="sheetConfirm">确定岗位</button>'
       + ' </div></div>' : '';
 
+    var saved = state.resumeDraft && state.resumeDraft.confirmed;
+    var savedMeta = '';
+    var savedSections = 0;
+    if (saved && resumeStore) {
+      var rec = resumeStore.load();
+      if (rec) {
+        savedMeta = rec.confirmedAt || '已保存';
+        savedSections = resumeStore.sectionCount(rec);
+      }
+    }
+    var resumeHtml = saved
+      ? ' <div class="resume-card">'
+        + '  <div class="saved-head" id="savedEdit">'
+        + '   <div class="resume-icon">简</div>'
+        + '   <div class="resume-text"><div class="saved-title-row"><span class="resume-title">已保存简历</span><span class="saved-badge">已确认</span></div>'
+        + '    <span class="resume-desc file">' + esc(p.resumeName) + '</span>'
+        + '    <span class="saved-meta">' + esc(savedMeta) + ' · 已识别 ' + savedSections + ' 个板块</span></div>'
+        + '   <span class="resume-arrow">›</span>'
+        + '  </div>'
+        + '  <div class="saved-actions"><button class="saved-btn primary" id="savedUse">使用上次简历</button>'
+        + '   <button class="saved-btn ghost" id="savedReupload">重新上传</button>'
+        + '   <span class="saved-del" id="savedDel">删除</span></div>'
+        + '  <div class="resume-privacy">简历仅用于本次练习，严格保护隐私</div>'
+        + ' </div>'
+      : ' <div class="resume-card">'
+        + '  <div class="resume-entry" id="resumeCard">'
+        + '   <div class="resume-icon">简</div>'
+        + '   <div class="resume-text"><span class="resume-title">上传简历</span>'
+        + '    <span class="resume-desc">' + esc(p.resumeName || '可直接在微信聊天里选中简历 PDF 或截图上传') + '</span></div>'
+        + '   ' + (p.resumeName ? '<span class="resume-del" id="resumeDel">×</span>' : '')
+        + '   <span class="resume-arrow">›</span>'
+        + '  </div>'
+        + '  <div class="resume-privacy">简历仅用于本次练习，严格保护隐私</div>'
+        + ' </div>';
+
     $('page-home').innerHTML = ''
       + '<div class="prepare-page">'
       + ' <div class="head"><span class="title">开始模拟面试</span>'
@@ -353,16 +389,7 @@
       + '  <div class="main-text"><span class="main-title">选择岗位</span><span class="main-desc">必选 · 决定出题方向</span>'
       + '   <span class="main-value' + (p.selectedPositionName ? ' chosen' : '') + '">' + (p.selectedPositionName ? esc(p.selectedPositionName) : '技术研发 / 产品设计 / 数据智能 / 市场运营') + '</span></div>'
       + '  <span class="main-arrow">›</span></div>'
-      + ' <div class="resume-card">'
-      + '  <div class="resume-entry" id="resumeCard">'
-      + '   <div class="resume-icon">简</div>'
-      + '   <div class="resume-text"><span class="resume-title">上传简历</span>'
-      + '    <span class="resume-desc' + (p.resumeName ? ' file' : '') + '">' + (p.resumeName ? esc(p.resumeName) : '可直接在微信聊天里选中简历 PDF 或截图上传') + '</span></div>'
-      + '   ' + (p.resumeName ? '<span class="resume-del" id="resumeDel">×</span>' : '')
-      + '   <span class="resume-arrow">›</span>'
-      + '  </div>'
-      + '  <div class="resume-privacy">简历仅用于本次练习，严格保护隐私</div>'
-      + ' </div>'
+      + resumeHtml
       + ' <input type="file" id="resumeInput" accept="image/*,.pdf,.doc,.docx,.txt" style="display:none">'
       + ' <div class="bottom-bar"><button class="primary-btn" id="btnPrepareStart">开始模拟面试 →</button></div>'
       + '</div>'
@@ -373,7 +400,34 @@
       p.activeGroup = p.selectedGroupId || p.activeGroup;
       p.showPicker = true; renderPrepare();
     };
-    $('resumeCard').onclick = function () { $('resumeInput').click(); };
+    if ($('resumeCard')) $('resumeCard').onclick = function () { $('resumeInput').click(); };
+    if ($('savedUse')) $('savedUse').onclick = function () {
+      var rec = resumeStore && resumeStore.load();
+      if (!rec) { toast('未找到已保存简历'); return; }
+      state.resumeProfile = rec.profile;
+      state.resumeDraft = Object.assign({}, rec.draft, { confirmed: true });
+      toast('已使用上次简历');
+    };
+    if ($('savedEdit')) $('savedEdit').onclick = function () {
+      var rec = resumeStore && resumeStore.load();
+      if (rec) {
+        state.resumeProfile = rec.profile;
+        state.resumeDraft = Object.assign({}, rec.draft, { confirmed: true });
+      }
+      state.view = 'resumeProfile'; renderHome();
+    };
+    if ($('savedReupload')) $('savedReupload').onclick = function () { $('resumeInput').click(); };
+    if ($('savedDel')) $('savedDel').onclick = function () {
+      showModal({
+        title: '删除简历', content: '删除后将不再保存这份简历，下次需要重新上传。确定删除吗？',
+        buttons: [{ text: '取消' }, { text: '删除', primary: true, onClick: function () {
+          if (resumeStore) resumeStore.clear();
+          state.resumeDraft = null; state.resumeProfile = null;
+          p.resumeName = ''; p.resumeKind = '';
+          toast('已删除'); renderPrepare();
+        } }],
+      });
+    };
     $('resumeInput').onchange = function (e) {
       var f = e.target.files && e.target.files[0];
       if (!f) { e.target.value = ''; return; }
@@ -683,9 +737,15 @@
         kind: 'image', name: d.name + '的简历', displayName: d.name + '的简历',
         remark: (d.summary || '').slice(0, 200), tags: (d.skills || []).slice(), confirmed: true,
       });
+      // 写入本机存档：下次进入准备页直接复用
+      if (resumeStore) {
+        var record = resumeStore.buildRecord(d, state.resumeDraft);
+        record.sections = parser.buildSections(d).length;
+        resumeStore.save(record);
+      }
       state.prepare.resumeName = state.resumeDraft.displayName;
       state.prepare.resumeKind = 'image';
-      toast('简历已确认');
+      toast('简历已保存');
       state.view = 'prepare'; renderHome();
     };
     $('rpReupload').onclick = function () {
@@ -696,6 +756,7 @@
       showModal({
         title: '删除简历', content: '确定删除这份简历吗？',
         buttons: [{ text: '取消' }, { text: '删除', primary: true, onClick: function () {
+          if (resumeStore) resumeStore.clear();
           state.resumeDraft = null; state.resumeProfile = null;
           state.prepare.resumeName = ''; state.prepare.resumeKind = '';
           toast('已删除'); state.view = 'prepare'; renderHome();
@@ -1352,6 +1413,16 @@
   }
 
   // ---------- 启动 ----------
+  // 恢复本机已保存简历：下次打开直接复用，无需二次上传
+  try {
+    var savedResume = resumeStore && resumeStore.load();
+    if (savedResume) {
+      state.resumeProfile = savedResume.profile;
+      state.resumeDraft = Object.assign({}, savedResume.draft, { confirmed: true });
+      state.prepare.resumeName = savedResume.displayName || savedResume.fileName || '我的简历';
+      state.prepare.resumeKind = savedResume.fileKind || 'image';
+    }
+  } catch (e) {}
   initCloud();
   applyRoute();
   connectEvents();
