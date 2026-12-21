@@ -1,6 +1,6 @@
 // 本文件由 preview/sync-data.js 自动生成，请勿手动修改。
 // 数据源：ai-interview-miniprogram/utils/*
-// 生成时间：2026-12-21T12:48:42.438Z
+// 生成时间：2026-12-21T13:08:37.299Z
 window.AppData = window.AppData || {};
 window.AppData.positions = {"groups":[{"id":"tech","name":"技术研发","icon":"</>","color":"#EEF2FF","accent":"#4F46E5","children":[{"id":"fe","name":"前端开发工程师","bank":"frontend"},{"id":"web","name":"Web 前端工程师","bank":"frontend"},{"id":"mini","name":"小程序工程师","bank":"frontend"},{"id":"full","name":"全栈工程师（前端向）","bank":"frontend"}]},{"id":"product","name":"产品设计","icon":"◈","color":"#EFF6FF","accent":"#2563EB","children":[{"id":"pm","name":"产品经理","bank":"product"},{"id":"gpm","name":"增长产品经理","bank":"product"},{"id":"bpm","name":"B 端产品经理","bank":"product"},{"id":"ur","name":"用户研究员","bank":"product"}]},{"id":"data","name":"数据智能","icon":"▤","color":"#ECFEFF","accent":"#0891B2","children":[{"id":"da","name":"数据分析师","bank":"data"},{"id":"ba","name":"商业分析师","bank":"data"},{"id":"bi","name":"BI 工程师","bank":"data"},{"id":"do","name":"数据运营","bank":"data"}]},{"id":"operation","name":"市场运营","icon":"✦","color":"#FEF3EC","accent":"#EA580C","children":[{"id":"op","name":"运营策划","bank":"operation"},{"id":"uo","name":"用户运营","bank":"operation"},{"id":"co","name":"内容运营","bank":"operation"},{"id":"go","name":"增长运营","bank":"operation"}]}]};
 
@@ -837,6 +837,33 @@ var RESUME_SYSTEM_PROMPT = [
 
 var RESUME_USER_PROMPT = '请严格按图片内容提取简历信息，输出 JSON。';
 
+// 文本版 system prompt：PDF 走文字提取后，用文本模型结构化。
+// 输出字段与图片版完全一致，保证两条链路结果格式统一。
+var RESUME_TEXT_SYSTEM_PROMPT = [
+  '你是一个严谨的简历信息提取助手。用户会给你一段从简历文件（PDF/Word/文本）中提取出来的纯文字。',
+  '请只根据这段文字里真实出现的信息做结构化，绝对不要编造、猜测或补充原文不存在的字段。',
+  '文字里有哪个板块、哪些信息就填哪些；没有的字符串字段填空字符串 ""，skills 字段填空数组 []。',
+  '输出格式与字段必须与图片识别完全一致，只输出一个 JSON 对象，不要解释、注释或 Markdown 代码块标记：',
+  '{',
+  '  "name": "姓名",',
+  '  "gender": "性别（男/女，无法判断填空字符串）",',
+  '  "age": "年龄（数字文本）",',
+  '  "phone": "手机号",',
+  '  "email": "邮箱",',
+  '  "education": "学历（大专/本科/硕士/博士，无法判断填空字符串）",',
+  '  "school": "学校名称",',
+  '  "major": "专业",',
+  '  "experienceYears": "工作年限，如 5年",',
+  '  "targetPosition": "求职意向岗位",',
+  '  "summary": "个人简介/自我评价原文，尽量完整",',
+  '  "projects": "项目/工作经历原文，尽量完整，多项用换行分隔",',
+  '  "skills": ["技能1", "技能2"]',
+  '}',
+  '再次强调：只输出纯 JSON 对象本身，不要任何多余文字，不要编造文字里没有的信息。',
+].join('\n');
+
+var RESUME_TEXT_USER_PREFIX = '请严格按下面这段文字提取简历信息，只输出 JSON：\n';
+
 // 把模型返回的文本解析成扁平 profile（容错：去代码块标记、多余文字）。
 function parseResumeText(text) {
   var raw = String(text || '').trim();
@@ -871,14 +898,35 @@ function parseResumeText(text) {
 // 识别器注入点：由小程序/H5 端注入云端调用实现。
 // recognize(imageSource, callback)，imageSource = { type:'base64', data } 或 { type:'url', data }
 var recognizer = null;
+// 文本识别器：PDF 等文档提取文字后，交给文本模型结构化。
+// textRecognizer(text, callback)，callback(err, jsonText)
+var textRecognizer = null;
 function setRecognizer(fn) { recognizer = fn || null; }
+function setTextRecognizer(fn) { textRecognizer = fn || null; }
 function hasRecognizer() { return typeof recognizer === 'function'; }
+function hasTextRecognizer() { return typeof textRecognizer === 'function'; }
 
 // callback(err, profile, meta)
 // meta.isReal = true 表示来自真实识别；false 表示 mock 降级。
 function parseResume(draft, callback) {
   if (!draft) {
     setTimeout(function () { callback(new Error('简历文件不可用')); }, 200);
+    return;
+  }
+
+  // 文字链路：PDF/文档已提取出文字，走文本模型结构化。
+  // 输出 profile 结构与图片链路完全一致，下游页面无需区分。
+  if (draft.text && String(draft.text).trim()) {
+    if (!hasTextRecognizer()) {
+      callback(new Error('文字识别服务未就绪'));
+      return;
+    }
+    textRecognizer(String(draft.text), function (err, jsonText) {
+      if (err) { callback(err); return; }
+      var profile = parseResumeText(jsonText);
+      if (!profile) { callback(new Error('识别结果格式异常')); return; }
+      callback(null, profile, { isReal: true, source: 'text' });
+    });
     return;
   }
 
@@ -897,7 +945,7 @@ function parseResume(draft, callback) {
       if (err) { callback(err); return; }
       var profile = parseResumeText(text);
       if (!profile) { callback(new Error('识别结果格式异常')); return; }
-      callback(null, profile, { isReal: true });
+      callback(null, profile, { isReal: true, source: 'image' });
     });
     return;
   }
@@ -924,9 +972,13 @@ window.AppData.resumeParser = {
   parseResume: parseResume,
   parseResumeText: parseResumeText,
   setRecognizer: setRecognizer,
+  setTextRecognizer: setTextRecognizer,
   hasRecognizer: hasRecognizer,
+  hasTextRecognizer: hasTextRecognizer,
   RESUME_SYSTEM_PROMPT: RESUME_SYSTEM_PROMPT,
   RESUME_USER_PROMPT: RESUME_USER_PROMPT,
+  RESUME_TEXT_SYSTEM_PROMPT: RESUME_TEXT_SYSTEM_PROMPT,
+  RESUME_TEXT_USER_PREFIX: RESUME_TEXT_USER_PREFIX,
   emptyProfile: emptyProfile,
   buildSections: buildSections,
   hasValue: hasValue,
@@ -1313,4 +1365,40 @@ window.AppData.resumeStore = {
   clear: clear,
   buildRecord: buildRecord,
   sectionCount: sectionCount,
+};
+
+
+// ===== pdf-text =====
+
+// PDF / 文档文字提取层（两端同源）。
+// 云端 LLM 不支持 PDF 输入，所以 PDF 先在本地提取文字，再走文本模型结构化。
+// 具体提取实现由小程序端 / H5 端各自注入，本模块只做统一调度与降级。
+
+var extractor = null;
+
+// injector: function(source, cb)  source = { path, url, base64, mime, name }
+//                                 cb(err, text)
+function setExtractor(fn) { extractor = fn || null; }
+function hasExtractor() { return typeof extractor === 'function'; }
+
+function extractText(source, cb) {
+  if (!source) { cb(new Error('文件不可用')); return; }
+  if (!hasExtractor()) {
+    cb(new Error('文档文字提取未就绪'));
+    return;
+  }
+  extractor(source, function (err, text) {
+    if (err) { cb(err); return; }
+    if (!text || !String(text).trim()) {
+      cb(new Error('未能提取到文字，建议改用截图上传'));
+      return;
+    }
+    cb(null, String(text));
+  });
+}
+
+window.AppData.pdfText = {
+  setExtractor: setExtractor,
+  hasExtractor: hasExtractor,
+  extractText: extractText,
 };
