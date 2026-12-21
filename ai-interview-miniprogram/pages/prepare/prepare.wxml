@@ -18,23 +18,10 @@
     <view class="resume-icon">↑</view>
     <view class="resume-text">
       <text class="resume-title">{{resumeName ? '简历已上传' : '上传简历'}}</text>
-      <text class="resume-desc {{resumeName ? 'file' : ''}}">{{resumeName || '让题目更贴合你'}}</text>
+      <text class="resume-desc {{resumeName ? 'file' : ''}}">{{resumeName || '支持微信文件 / PDF / 截图'}}</text>
     </view>
     <text class="optional-tag">可选</text>
     <view class="resume-del" wx:if="{{resumeName}}" catchtap="clearResume">×</view>
-  </view>
-
-  <view class="resume-note">
-    <text>简历解析与定制出题将在下一阶段接入，当前仅记录文件名。</text>
-  </view>
-
-  <view class="info-card">
-    <view class="info-icon">✧</view>
-    <view class="info-content">
-      <text class="info-title">本场面试</text>
-      <text class="info-text">{{questionCount}} 道精选题目 · 约 {{minutes}} 分钟 · 对话式作答</text>
-      <text class="info-text">AI 追问 + 即时多维评分报告</text>
-    </view>
   </view>
 
   <view class="bottom-bar">
@@ -85,22 +72,6 @@
       </scroll-view>
     </view>
 
-    <view class="difficulty-area">
-      <view class="difficulty-label">面试难度</view>
-      <view class="difficulty-row">
-        <view
-          class="difficulty-item {{item.id === selectedDifficulty ? 'active' : ''}}"
-          wx:for="{{difficulties}}"
-          wx:key="id"
-          data-id="{{item.id}}"
-          bindtap="selectDifficulty"
-        >
-          <text class="difficulty-name">{{item.name}}</text>
-          <text class="difficulty-desc">{{item.desc}}</text>
-        </view>
-      </view>
-    </view>
-
-    <button class="sheet-btn" bindtap="closePicker">确定 · {{questionCount}} 题 / 约 {{minutes}} 分钟</button>
+    <button class="sheet-btn" bindtap="closePicker">确定岗位</button>
   </view>
 </view>
