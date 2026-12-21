@@ -509,7 +509,7 @@
         + '  <div class="saved-actions"><button class="saved-btn primary" id="savedUse">使用上次简历</button>'
         + '   <button class="saved-btn ghost" id="savedReupload">重新上传</button>'
         + '   <span class="saved-del" id="savedDel">删除</span></div>'
-        + '  <div class="resume-privacy">简历仅用于本次练习，严格保护隐私</div>'
+        + '  <div class="resume-privacy">简历支持自主修改、删除隐私信息，改动后请保存</div>'
         + ' </div>'
       : ' <div class="resume-card">'
         + '  <div class="resume-entry" id="resumeCard">'
@@ -519,7 +519,7 @@
         + '   ' + (p.resumeName ? '<span class="resume-del" id="resumeDel">×</span>' : '')
         + '   <span class="resume-arrow">›</span>'
         + '  </div>'
-        + '  <div class="resume-privacy">简历仅用于本次练习，严格保护隐私</div>'
+        + '  <div class="resume-privacy">简历支持自主修改、删除隐私信息，改动后请保存</div>'
         + ' </div>';
 
     $('page-home').innerHTML = ''
@@ -671,7 +671,7 @@
       + '  <textarea class="rc-textarea" id="rcRemark" maxlength="200" placeholder="补充说明，比如目标岗位、重点经历（选填）">' + esc(d.remark) + '</textarea></div>'
       + ' <div class="rc-section"><div class="rc-label">标签 <span class="rc-label-tip">可多选</span></div>'
       + '  <div class="rc-tags" id="rcTags">' + tagHtml + '</div></div>'
-      + ' <div class="rc-notice">当前仅在本机保存，用于练习；简历正文解析将在后续版本接入。</div>'
+      + ' <div class="rc-notice">简历支持自主修改、删除隐私信息，改动后请保存</div>'
       + ' <div class="rc-bar">'
       + '  <button class="rc-btn rc-ghost" id="rcReupload">重新上传</button>'
       + '  <button class="rc-btn rc-danger" id="rcDelete">删除</button>'
@@ -903,7 +903,7 @@
       + '<div class="rr-page"><div class="rr-glow"></div>'
       + ' <div class="rr-stage">' + stage + '</div>'
       + status + actions
-      + ' <div class="rr-footnote">您上传的简历仅作为本次面试练习素材，隐私信息严格保护</div></div>';
+      + ' <div class="rr-footnote">简历支持自主修改、删除隐私信息，改动后请保存</div></div>';
 
     if (failed) {
       $('rrReupload').onclick = function () { state.resumeDraft = null; backFromRecognize(); };
@@ -943,7 +943,7 @@
       + '  <span class="rp-badge">' + (isManual ? '手动填写' : (d.recognizedBy === 'mock' ? '演示数据' : 'AI 已识别')) + '</span></div>'
       + ' <div class="rp-tip"><i></i>' + (isManual ? '手动填写模式' : 'AI 已按简历原文提取以下大项') + '，点开大项可编辑</div>'
       + ' <div class="rp-section-list" id="rpSectionList">' + cards + '</div>'
-      + ' <div class="rp-notice">板块根据简历识别结果自动生成；内容仅保存在本机，用于练习。</div>'
+      + ' <div class="rp-notice">简历支持自主修改、删除隐私信息，改动后请保存</div>'
       + ' <div class="rp-actions"><button class="rp-btn ghost" id="rpReupload">重新上传</button>'
       + '  <button class="rp-btn danger" id="rpDelete">删除</button>'
       + '  <button class="rp-btn primary" id="rpConfirm">确认使用</button></div>'
@@ -1044,7 +1044,7 @@
     $('page-home').innerHTML = ''
       + '<div class="rp-page rp-edit-page">'
       + ' <div class="rp-edit-head"><div class="rp-edit-icon">✎</div><div>'
-      + '  <div class="rp-edit-title">' + esc(section.title || '编辑大项') + '</div><div class="rp-edit-sub">编辑完成后点保存</div></div></div>'
+      + '  <div class="rp-edit-title">' + esc(section.title || '编辑大项') + '</div><div class="rp-edit-sub">简历支持自主修改、删除隐私信息，改动后请保存</div></div></div>'
       + ' <div class="rp-field-list" id="rpFieldList">' + bodyHtml + '</div>'
       + ' <div class="rp-actions"><button class="rp-btn primary" id="rpSave">保存</button></div>'
       + '</div>';
