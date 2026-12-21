@@ -8,9 +8,10 @@
 
   var state = {
     tab: 'home',
-    view: 'home',            // home | prepare | setup | resumeConfirm | resumeRecognizing | resumeProfile
+    view: 'home',            // home | prepare | setup | resumeConfirm | resumeRecognizing | resumeProfile | resumeSectionEdit
     resumeDraft: null,
     resumeProfile: null,
+    sectionKey: '',
     recognizeProgress: 8,
     recognizeTip: '正在读取简历截图…',
     recognizeTimer: null,
@@ -141,6 +142,7 @@
     if (state.view === 'resumeConfirm') { renderResumeConfirm(); return; }
     if (state.view === 'resumeRecognizing') { renderResumeRecognizing(); return; }
     if (state.view === 'resumeProfile') { renderResumeProfile(); return; }
+    if (state.view === 'resumeSectionEdit') { renderResumeSectionEdit(); return; }
     if ($('navBack')) $('navBack').style.display = 'none';
     var html = ''
       + '<div class="hero"><img src="/mini-assets/hero-scene.jpg" alt=""><div class="hero-fade"></div></div>'
@@ -518,26 +520,18 @@
     if (!d) { state.view = 'prepare'; renderHome(); return; }
     var parser = window.AppData.resumeParser;
     var isManual = d.source === 'manual';
+    var sections = parser.buildSections(d);
     navTitle.textContent = '简历信息';
     $('navBack').style.display = 'block';
     $('navBack').onclick = function () { state.view = 'prepare'; renderHome(); };
 
-    function options(list, current) {
-      return list.map(function (o) {
-        return '<option value="' + esc(o) + '"' + (o === current ? ' selected' : '') + '>' + esc(o) + '</option>';
-      }).join('');
-    }
-    function input(label, key, value, placeholder) {
-      return '<div class="rp-field"><label>' + label + '</label>'
-        + '<input class="rp-input" data-field="' + key + '" value="' + esc(value || '') + '" placeholder="' + esc(placeholder) + '"></div>';
-    }
-    function area(label, key, value, placeholder) {
-      return '<div class="rp-field"><label>' + label + '</label>'
-        + '<textarea class="rp-area" data-field="' + key + '" placeholder="' + esc(placeholder) + '">' + esc(value || '') + '</textarea></div>';
-    }
-    var skills = (parser.SKILL_OPTIONS || []).map(function (s) {
-      var active = (d.skills || []).indexOf(s) >= 0 ? ' active' : '';
-      return '<span class="rp-skill' + active + '" data-skill="' + esc(s) + '">' + esc(s) + '</span>';
+    var cards = sections.map(function (s) {
+      return '<div class="rp-section" data-key="' + s.key + '">'
+        + '<div class="rp-sec-icon">' + s.icon + '</div>'
+        + '<div class="rp-sec-body"><div class="rp-sec-line"><span class="rp-sec-title">' + s.title + '</span>'
+        + '<span class="rp-sec-count">' + s.count + ' 项</span></div>'
+        + '<div class="rp-sec-summary">' + esc(s.summary) + '</div></div>'
+        + '<span class="rp-sec-arrow">›</span></div>';
     }).join('');
 
     $('page-home').innerHTML = ''
@@ -545,42 +539,22 @@
       + ' <div class="rp-top">'
       + (d.imagePath ? '<img class="rp-image" src="' + d.imagePath + '" alt="">' : '<div class="rp-doc">文</div>')
       + '  <span class="rp-badge">' + (isManual ? '手动填写' : '已识别') + '</span></div>'
-      + ' <div class="rp-tip"><i></i>' + (isManual ? '手动填写模式' : 'AI 已从截图中提取以下信息') + '，请核对后修改</div>'
-      + ' <div class="rp-group"><div class="rp-title">基本信息</div><div class="rp-row">'
-      + input('姓名', 'name', d.name, '请输入姓名')
-      + '<div class="rp-field"><label>性别</label><select class="rp-input" data-field="gender">' + options(parser.GENDER_OPTIONS, d.gender) + '</select></div></div>'
-      + '  <div class="rp-row">' + input('年龄', 'age', d.age, '请输入年龄') + input('手机', 'phone', d.phone, '请输入手机号') + '</div>'
-      + input('邮箱', 'email', d.email, '请输入邮箱') + '</div>'
-      + ' <div class="rp-group"><div class="rp-title">教育背景</div><div class="rp-row">'
-      + '<div class="rp-field"><label>学历</label><select class="rp-input" data-field="education">' + options(parser.EDUCATION_OPTIONS, d.education) + '</select></div>'
-      + input('工作年限', 'experienceYears', d.experienceYears, '如 3年') + '</div>'
-      + '  <div class="rp-row">' + input('学校', 'school', d.school, '请输入学校') + input('专业', 'major', d.major, '请输入专业') + '</div></div>'
-      + ' <div class="rp-group"><div class="rp-title">求职意向</div>'
-      + input('期望岗位', 'targetPosition', d.targetPosition, '请输入期望岗位') + '</div>'
-      + ' <div class="rp-group"><div class="rp-title">个人经历</div>'
-      + area('个人简介', 'summary', d.summary, '简单介绍自己')
-      + area('项目经历', 'projects', d.projects, '列出代表性项目') + '</div>'
-      + ' <div class="rp-group"><div class="rp-title">技能标签 <span class="rp-group-tip">可多选</span></div>'
-      + '  <div class="rp-skills" id="rpSkills">' + skills + '</div></div>'
-      + ' <div class="rp-notice">当前仅在本机保存，用于练习；识别结果由本地样例生成，可逐项修改。</div>'
+      + ' <div class="rp-tip"><i></i>' + (isManual ? '手动填写模式' : 'AI 已从简历中提取以下板块') + '，点开板块可编辑</div>'
+      + ' <div class="rp-section-list" id="rpSectionList">' + cards + '</div>'
+      + ' <div class="rp-notice">板块根据简历识别结果自动生成；内容仅保存在本机，用于练习。</div>'
       + ' <div class="rp-bar"><button class="rp-btn ghost" id="rpReupload">重新上传</button>'
       + '  <button class="rp-btn danger" id="rpDelete">删除</button>'
       + '  <button class="rp-btn primary" id="rpConfirm">确认使用</button></div>'
       + '</div>';
 
-    $('rpSkills').onclick = function (e) {
-      var el = e.target.closest ? e.target.closest('.rp-skill') : null;
+    $('rpSectionList').onclick = function (e) {
+      var el = e.target.closest ? e.target.closest('.rp-section') : null;
       if (!el) return;
-      var s = el.dataset.skill;
-      var arr = (d.skills || []).slice();
-      var idx = arr.indexOf(s);
-      if (idx >= 0) arr.splice(idx, 1); else arr.push(s);
-      d.skills = arr;
-      el.classList.toggle('active');
+      state.sectionKey = el.dataset.key;
+      state.view = 'resumeSectionEdit'; renderHome();
     };
     $('rpConfirm').onclick = function () {
-      document.querySelectorAll('[data-field]').forEach(function (el) { d[el.dataset.field] = el.value; });
-      if (!(d.name || '').trim()) { toast('请填写姓名'); return; }
+      if (!(d.name || '').trim()) { toast('请先在「基本信息」填写姓名'); return; }
       d.name = d.name.trim();
       state.resumeProfile = d;
       state.resumeDraft = Object.assign({}, state.resumeDraft || {}, {
@@ -605,6 +579,70 @@
           toast('已删除'); state.view = 'prepare'; renderHome();
         } }],
       });
+    };
+  }
+
+  function renderResumeSectionEdit() {
+    var d = state.resumeProfile;
+    var parser = window.AppData.resumeParser;
+    if (!d) { state.view = 'prepare'; renderHome(); return; }
+    var def = (parser.SECTION_DEFS || []).find(function (x) { return x.key === state.sectionKey; });
+    if (!def) { state.view = 'resumeProfile'; renderHome(); return; }
+    navTitle.textContent = def.title;
+    $('navBack').style.display = 'block';
+    $('navBack').onclick = function () { state.view = 'resumeProfile'; renderHome(); };
+
+    function fieldHtml(f) {
+      var v = d[f.key];
+      var label = '<label class="rp-field-label">' + f.label + '</label>';
+      if (f.type === 'picker') {
+        var list = parser.resolveOptions(f.options) || [];
+        var opts = list.map(function (o) {
+          return '<option value="' + esc(o) + '"' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>';
+        }).join('');
+        return '<div class="rp-field">' + label + '<select class="rp-input" data-field="' + f.key + '">' + opts + '</select></div>';
+      }
+      if (f.type === 'textarea') {
+        return '<div class="rp-field">' + label + '<textarea class="rp-area" data-field="' + f.key + '" placeholder="' + esc(f.placeholder || '') + '">' + esc(v || '') + '</textarea></div>';
+      }
+      if (f.type === 'tags') {
+        var list2 = parser.resolveOptions(f.options) || [];
+        var cur = Array.isArray(v) ? v : [];
+        var tags = list2.map(function (o) {
+          return '<span class="rp-skill' + (cur.indexOf(o) >= 0 ? ' active' : '') + '" data-tag="' + esc(o) + '">' + esc(o) + '</span>';
+        }).join('');
+        return '<div class="rp-field">' + label + '<div class="rp-skills" data-tags="' + f.key + '">' + tags + '</div></div>';
+      }
+      return '<div class="rp-field">' + label + '<input class="rp-input" data-field="' + f.key + '" type="' + (f.type === 'number' ? 'number' : 'text') + '" value="' + esc(v || '') + '" placeholder="' + esc(f.placeholder || '') + '"></div>';
+    }
+
+    var fields = (def.fields || []).map(fieldHtml).join('');
+    $('page-home').innerHTML = ''
+      + '<div class="rp-page rp-edit-page">'
+      + ' <div class="rp-edit-head"><div class="rp-edit-icon">✎</div><div>'
+      + '  <div class="rp-edit-title">' + def.title + '</div><div class="rp-edit-sub">编辑完成后点保存</div></div></div>'
+      + ' <div class="rp-field-list" id="rpFieldList">' + fields + '</div>'
+      + ' <div class="rp-bar"><button class="rp-btn primary" id="rpSave">保存</button></div>'
+      + '</div>';
+
+    $('rpFieldList').onclick = function (e) {
+      var tagEl = e.target.closest ? e.target.closest('[data-tag]') : null;
+      if (!tagEl) return;
+      var box = tagEl.parentNode;
+      var key = box.dataset.tags;
+      var t = tagEl.dataset.tag;
+      var arr = (state.resumeProfile[key] || []).slice();
+      var i = arr.indexOf(t);
+      if (i >= 0) arr.splice(i, 1); else arr.push(t);
+      state.resumeProfile[key] = arr;
+      tagEl.classList.toggle('active');
+    };
+    $('rpSave').onclick = function () {
+      document.querySelectorAll('#rpFieldList [data-field]').forEach(function (el) {
+        state.resumeProfile[el.dataset.field] = el.value;
+      });
+      toast('已保存');
+      state.view = 'resumeProfile'; renderHome();
     };
   }
 
