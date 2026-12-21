@@ -468,3 +468,23 @@ body {
 .picker-sheet .difficulty-row { display: flex; gap: 8px; }
 .picker-sheet .difficulty-item { flex: 1; margin: 0; }
 .sheet-btn { width: 100%; margin-top: 20px; background: var(--green); color: #fff; font-size: 15px; font-weight: 600; border-radius: 24px; padding: 12px 0; border: none; }
+
+/* ============ 岗位两级联动选择（覆盖旧弹层）============ */
+.picker-sheet { height: 82%; display: flex; flex-direction: column; padding: 20px 0 14px; overflow: hidden; }
+.picker-sheet .picker-head { padding: 0 20px 14px; }
+.picked-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 0 20px 14px; border-bottom: 1px solid var(--line); }
+.picked-label { font-size: 13px; color: var(--muted); }
+.picked-tag { display: inline-flex; align-items: center; gap: 8px; background: var(--green-soft); border: 1px solid var(--green); color: var(--green-deep); font-size: 12px; padding: 6px 12px; border-radius: 8px; }
+.picked-x { font-size: 15px; color: #8a9a6b; cursor: pointer; line-height: 1; }
+.two-col { display: flex; flex: 1; min-height: 0; border-bottom: 1px solid var(--line); }
+.group-col { width: 120px; flex: none; background: var(--bg); overflow-y: auto; }
+.group-item { position: relative; padding: 16px 12px; font-size: 13px; color: var(--muted); border-left: 3px solid transparent; cursor: pointer; }
+.group-item.active { background: #fff; color: var(--ink); font-weight: 600; border-left-color: var(--green); }
+.group-badge { position: absolute; top: 14px; right: 12px; width: 16px; height: 16px; border-radius: 50%; background: var(--green); color: #fff; font-size: 10px; display: flex; align-items: center; justify-content: center; }
+.child-col { flex: 1; overflow-y: auto; background: #fff; }
+.child-item { position: relative; padding: 16px 18px; font-size: 13px; color: var(--ink); border-bottom: 1px solid var(--line); cursor: pointer; }
+.child-item.active { color: var(--green-deep); font-weight: 600; background: #f8fbf2; }
+.child-check { position: absolute; top: 50%; right: 18px; transform: translateY(-50%); width: 18px; height: 18px; border-radius: 50%; background: var(--green); color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+.picker-sheet .difficulty-area { padding: 14px 20px 6px; flex: none; }
+.picker-sheet .difficulty-label { font-size: 13px; font-weight: 600; color: var(--green-deep); margin-bottom: 10px; }
+.picker-sheet .sheet-btn { flex: none; margin: 12px 20px 0; }
