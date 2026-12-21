@@ -6,6 +6,7 @@
   var ai = window.AppData.ai;
   var store = window.AppData.store;
   var parser = window.AppData.resumeParser;
+  var practical = window.AppData.practicalEngine;
 
   // ---------- 云端视觉识别（真实读取简历图片）----------
   // publicConfig 来自已激活的云服务环境；endpoint/publishableKey 可放前端。
@@ -26,6 +27,10 @@
       // 注入真实识别器：把图片 base64 交给视觉模型，收集流式文本后交回 parser 解析。
       parser.setRecognizer(function (source, cb) {
         recognizeWithVision(source, cb);
+      });
+      // 注入实战面试 chat：同一云端客户端，文本模型出题/追问/评分。
+      practical.setChat(function (messages, cb) {
+        chatWithCloud(messages, cb);
       });
       return true;
     } catch (e) {
@@ -70,6 +75,28 @@
     })();
   }
 
+  // 通用文本对话：实战面试出题/追问/评分复用云端客户端。
+  function chatWithCloud(messages, cb) {
+    if (!cloudReady || !cloud) { cb(new Error('云服务未就绪')); return; }
+    var text = '';
+    (async function () {
+      try {
+        for await (var chunk of cloud.llm.chat.completions.create({
+          model: practical.PRACTICAL_MODEL || 'deepseek-v4.1-flash',
+          messages: messages,
+          stream: true,
+          reasoning: { effort: 'low' },
+        })) {
+          var delta = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
+          if (delta && delta.content) text += delta.content;
+        }
+        cb(null, text);
+      } catch (e) {
+        cb(e);
+      }
+    })();
+  }
+
   var state = {
     tab: 'home',
     view: 'home',            // home | prepare | setup | resumeConfirm | resumeRecognizing | resumeProfile | resumeSectionEdit
@@ -96,6 +123,9 @@
     },
     // 面试运行时
     iv: null,
+    // 实战面试运行时
+    pv: null,
+    pp: { selectedGroupId: '', selectedChildId: '', selectedBank: '', selectedName: '', activeGroupId: 'tech', jd: '', count: 5, showPicker: false },
     // 报告当前记录
     report: null,
   };
@@ -207,6 +237,8 @@
     if (state.view === 'resumeRecognizing') { renderResumeRecognizing(); return; }
     if (state.view === 'resumeProfile') { renderResumeProfile(); return; }
     if (state.view === 'resumeSectionEdit') { renderResumeSectionEdit(); return; }
+    if (state.view === 'practicePrepare') { renderPracticePrepare(); return; }
+    if (state.view === 'practiceInterview') { renderPracticeInterview(); return; }
     if ($('navBack')) $('navBack').style.display = 'none';
     var html = ''
       + '<div class="hero"><img src="/mini-assets/hero-scene.jpg" alt=""><div class="hero-fade"></div></div>'
@@ -226,7 +258,7 @@
     $('page-home').innerHTML = html;
     $('cardSimulate').onclick = function () { state.view = 'prepare'; renderHome(); };
     $('cardPractice').onclick = function () {
-      showModal({ title: '实战面试', content: '实战面试会结合简历与 JD 定制真实场景，需要接入云 AI 能力。当前版本可先用「模拟面试」开口练习。' });
+      state.view = 'practicePrepare'; initPracticePrepare(); renderHome();
     };
   }
 
@@ -734,6 +766,258 @@
       toast('已保存');
       state.view = 'resumeProfile'; renderHome();
     };
+  }
+
+  // ---------- 实战面试：AI 定制出题 → 动态追问 → 智能评分 ----------
+  function initPracticePrepare() {
+    var pp = state.pp;
+    if (!pp.activeGroupId) pp.activeGroupId = 'tech';
+  }
+
+  function renderPracticePrepare() {
+    var pp = state.pp;
+    navTitle.textContent = '实战面试';
+    if ($('navBack')) {
+      $('navBack').style.display = 'block';
+      $('navBack').onclick = function () { state.view = 'home'; renderHome(); };
+    }
+    var groups = bank.POSITION_GROUPS;
+    var group = bank.findGroup(pp.activeGroupId) || groups[0];
+    var children = group.children || [];
+    var profile = state.resumeProfile;
+    var hasResume = !!profile;
+    var resumeName = profile ? (profile.name || '已识别简历') : '';
+    var profileSummary = hasResume ? practical.profileToText(profile).split('\n').slice(0, 3).join(' · ') : '';
+
+    var tabsHtml = groups.map(function (g) {
+      return '<div class="pp-group-tab' + (g.id === pp.activeGroupId ? ' active' : '') + '" data-g="' + g.id + '">' + esc(g.name) + '</div>';
+    }).join('');
+    var childHtml = children.map(function (c) {
+      var active = c.id === pp.selectedChildId && pp.selectedGroupId === pp.activeGroupId;
+      return '<div class="pp-child' + (active ? ' active' : '') + '" data-c="' + c.id + '">'
+        + '<span class="pp-child-name">' + esc(c.name) + '</span>' + (active ? '<span class="pp-child-check">✓</span>' : '') + '</div>';
+    }).join('');
+    var countHtml = [3, 5, 8].map(function (n) {
+      return '<div class="pp-count' + (pp.count === n ? ' active' : '') + '" data-n="' + n + '">' + n + ' 题</div>';
+    }).join('');
+
+    $('page-home').innerHTML = ''
+      + '<div class="pp-page">'
+      + ' <div class="pp-head"><span class="pp-tag">AI 实战</span><div class="pp-title">实战面试</div>'
+      + '  <div class="pp-subtitle">AI 结合你的简历与岗位 JD，定制真实面试场景</div></div>'
+      + ' <div class="pp-card" id="ppPick"><div class="pp-card-icon">◎</div><div class="pp-card-text">'
+      + '  <span class="pp-card-title">选择岗位</span><span class="pp-card-desc">必选 · 决定出题方向</span>'
+      + '  <span class="pp-card-value' + (pp.selectedName ? ' chosen' : '') + '">' + esc(pp.selectedName || '技术研发 / 产品设计 / 数据智能 / 市场运营') + '</span></div><span class="pp-arrow">›</span></div>'
+      + ' <div class="pp-card ' + (hasResume ? 'resume-on' : '') + '" id="ppResume"><div class="pp-card-icon">简</div><div class="pp-card-text">'
+      + '  <span class="pp-card-title">' + (hasResume ? '已加载简历' : '上传简历') + '</span>'
+      + '  <span class="pp-card-desc' + (hasResume ? ' chosen' : '') + '">' + (hasResume ? esc(resumeName) : '建议上传 · 让 AI 结合你的经历出题') + '</span>'
+      + '  ' + (hasResume ? '<span class="pp-profile-summary">' + esc(profileSummary) + '</span>' : '') + '</div><span class="pp-arrow">›</span></div>'
+      + ' <div class="pp-card jd-card"><div class="pp-card-icon">JD</div><div class="pp-card-body">'
+      + '  <div class="pp-card-text"><span class="pp-card-title">岗位 JD</span><span class="pp-card-desc">选填 · 粘贴招聘要求，出题更精准</span></div>'
+      + '  <textarea class="pp-jd-input" id="ppJD" placeholder="粘贴你想应聘岗位的 JD，例如：负责 B 端中台开发，要求 3 年以上 React 经验…">' + esc(pp.jd) + '</textarea>'
+      + '  <span class="pp-jd-count" id="ppJDCount">' + (pp.jd || '').length + '/1500</span></div></div>'
+      + ' <div class="pp-section"><div class="pp-section-title">题目数量</div><div class="pp-count-row" id="ppCounts">' + countHtml + '</div></div>'
+      + ' <div class="pp-notice"><span class="pp-notice-dot"></span><span>AI 出题 · 动态追问 · 智能点评' + (practical.hasChat() ? '' : '（当前为演示模式）') + '</span></div>'
+      + ' <div class="pp-bottom"><button class="pp-primary" id="ppStart">开始实战面试 →</button></div>'
+      + '</div>'
+      + (pp.showPicker ? '<div class="pp-mask" id="ppMask"><div class="pp-sheet">'
+        + '<div class="pp-sheet-head"><span class="pp-sheet-title">选择面试岗位</span><span class="pp-sheet-close" id="ppClose">✕</span></div>'
+        + '<div class="pp-sheet-body"><div class="pp-group-tabs" id="ppTabs">' + tabsHtml + '</div>'
+        + '<div class="pp-child-list" id="ppChildren">' + childHtml + '</div></div></div></div>' : '');
+
+    $('ppPick').onclick = function () { pp.showPicker = true; renderPracticePrepare(); };
+    var resumeEl = $('ppResume');
+    if (resumeEl) resumeEl.onclick = function () {
+      showModal({ title: '上传简历', content: '请在「模拟面试」里上传简历并确认后，再回到实战面试，AI 就能结合你的经历定制题目。', buttons: [{ text: '知道了' }] });
+    };
+    $('ppJD').oninput = function (e) { pp.jd = e.target.value; $('ppJDCount').textContent = pp.jd.length + '/1500'; };
+    $('ppCounts').onclick = function (e) {
+      var el = e.target.closest ? e.target.closest('.pp-count') : null;
+      if (!el) return;
+      pp.count = Number(el.dataset.n);
+      renderPracticePrepare();
+    };
+    $('ppStart').onclick = function () {
+      if (!pp.selectedBank) { toast('请先选择岗位'); pp.showPicker = true; renderPracticePrepare(); return; }
+      startPracticeInterview();
+    };
+    if (pp.showPicker) {
+      $('ppClose').onclick = function () { pp.showPicker = false; renderPracticePrepare(); };
+      $('ppMask').onclick = function (e) { if (e.target.id === 'ppMask') { pp.showPicker = false; renderPracticePrepare(); } };
+      $('ppTabs').onclick = function (e) {
+        var el = e.target.closest ? e.target.closest('.pp-group-tab') : null;
+        if (!el) return;
+        pp.activeGroupId = el.dataset.g; renderPracticePrepare();
+      };
+      $('ppChildren').onclick = function (e) {
+        var el = e.target.closest ? e.target.closest('.pp-child') : null;
+        if (!el) return;
+        var child = bank.findChild(pp.activeGroupId, el.dataset.c);
+        var g = bank.findGroup(pp.activeGroupId);
+        if (!child || !g) return;
+        pp.selectedChildId = child.id; pp.selectedGroupId = g.id;
+        pp.selectedBank = child.bank; pp.selectedName = child.name;
+        pp.showPicker = false; renderPracticePrepare();
+      };
+    }
+  }
+
+  var pvTimer = null;
+  function startPracticeInterview() {
+    var pp = state.pp;
+    state.pv = {
+      positionName: pp.selectedName,
+      profile: state.resumeProfile,
+      jd: pp.jd || '',
+      questions: [], answers: [], index: 0, phase: 'main',
+      messages: [], msgSeq: 0, thinking: false, finished: false,
+      preparing: true, isRealAI: practical.hasChat(), startAt: Date.now(),
+    };
+    state.view = 'practiceInterview';
+    renderPracticeInterview();
+    practical.planInterview({
+      profile: state.pv.profile, jd: state.pv.jd,
+      positionName: state.pv.positionName, count: pp.count,
+    }, function (plan) {
+      var pv = state.pv;
+      if (!pv) return;
+      pv.questions = plan.questions;
+      pv.isRealAI = !!(plan.isReal && practical.hasChat());
+      pv.preparing = false;
+      pvPushAI(plan.opening, 'greeting');
+      pvAskMain(0);
+      renderPracticeInterview();
+      if (pvTimer) clearInterval(pvTimer);
+      pvTimer = setInterval(function () {
+        var el = $('pvTimer');
+        if (el && state.pv) el.textContent = ai.formatDuration(Math.floor((Date.now() - state.pv.startAt) / 1000));
+      }, 1000);
+    });
+  }
+
+  function pvNextId() { state.pv.msgSeq += 1; return 'pmsg-' + state.pv.msgSeq; }
+  function pvPushAI(text, kind, extra) {
+    var m = Object.assign({ id: pvNextId(), role: 'ai', text: text, kind: kind || 'message' }, extra || {});
+    state.pv.messages.push(m);
+  }
+  function pvPushUser(text) { state.pv.messages.push({ id: pvNextId(), role: 'user', text: text }); }
+  function pvAskMain(index) {
+    var pv = state.pv, q = pv.questions[index];
+    pv.phase = 'main';
+    pvPushAI(q.text, 'question', { category: q.category });
+  }
+
+  function renderPracticeInterview() {
+    var pv = state.pv;
+    if (!pv) return;
+    navTitle.textContent = '实战面试中';
+    if ($('navBack')) $('navBack').style.display = 'none';
+
+    if (pv.preparing) {
+      $('page-home').innerHTML = ''
+        + '<div class="pi-preparing">'
+        + ' <div class="pi-prep-ring"><div class="pi-prep-core">AI</div></div>'
+        + ' <div class="pi-prep-title">正在定制你的专属面试</div>'
+        + ' <div class="pi-prep-tip">AI 正在阅读你的简历与岗位 JD，定制专属面试题…</div>'
+        + ' <div class="pi-prep-steps">'
+        + '  <div class="pi-prep-step"><span class="pi-step-dot on"></span>读取简历信息</div>'
+        + '  <div class="pi-prep-step"><span class="pi-step-dot on"></span>理解岗位 JD</div>'
+        + '  <div class="pi-prep-step"><span class="pi-step-dot pulse"></span>生成定制问题</div>'
+        + ' </div></div>';
+      return;
+    }
+
+    var pct = pv.index === 0 ? 8 : Math.round(pv.index / pv.questions.length * 100);
+    var msgs = pv.messages.map(function (m) {
+      if (m.role === 'user') return '<div class="chat-row user"><div class="chat-bubble user-b">' + esc(m.text) + '</div></div>';
+      var cat = m.category ? '<div class="chat-cat">' + esc(m.category) + '</div>' : '';
+      var bubbleClass = 'ai-b' + (m.kind === 'greeting' ? ' soft' : '') + (m.kind === 'followup' ? ' follow' : '');
+      var av = m.kind === 'followup' ? '追' : 'AI';
+      return '<div class="chat-row ai"><div class="chat-avatar">' + av + '</div><div class="chat-col">' + cat
+        + '<div class="chat-bubble ' + bubbleClass + '">' + esc(m.text) + '</div></div></div>';
+    }).join('');
+    var typing = pv.thinking ? '<div class="chat-row ai"><div class="chat-avatar">AI</div><div class="chat-typing"><i></i><i></i><i></i></div></div>' : '';
+
+    $('page-home').innerHTML = ''
+      + '<div class="chat-page">'
+      + ' <div class="chat-head"><div class="chat-avatar lg">AI</div><div class="chat-head-txt"><b>AI 面试官 · 实战</b><span>' + esc(pv.positionName) + ' · 实战面试</span></div>'
+      + '   <span class="chat-timer" id="pvTimer">' + ai.formatDuration(Math.floor((Date.now() - pv.startAt) / 1000)) + '</span><span class="chat-exit" id="pvExit">结束</span></div>'
+      + ' <div class="chat-progress"><div class="chat-track"><div class="chat-fill" style="width:' + pct + '%"></div></div><span>第 ' + (pv.index + 1) + ' / ' + pv.questions.length + ' 题</span></div>'
+      + ' <div class="chat-list" id="pvList">' + msgs + typing + '</div>'
+      + ' <div class="chat-inputbar"><textarea class="chat-input" id="pvAnswer" placeholder="像真实面试一样作答，先给结论再展开…" ' + (pv.thinking ? 'disabled' : '') + '></textarea>'
+      + '   <div class="chat-input-actions"><span class="chat-skip" id="pvSkip">跳过</span><span class="chat-send" id="pvSend">发送</span></div></div>'
+      + '</div>';
+    var list = $('pvList'); if (list) list.scrollTop = list.scrollHeight;
+    $('pvExit').onclick = function () {
+      showModal({ title: '结束面试', content: '确定要结束吗？本次作答将不会保存。', buttons: [
+        { text: '继续面试', primary: true },
+        { text: '确认结束', onClick: function () { if (pvTimer) clearInterval(pvTimer); state.view = 'home'; renderHome(); } },
+      ] });
+    };
+    $('pvSkip').onclick = function () { pvCommit(true); };
+    $('pvSend').onclick = function () { pvCommit(false); };
+    var ta = $('pvAnswer');
+    ta.addEventListener('input', function () { $('pvSend').style.opacity = ta.value.trim().length >= 5 ? '1' : '.5'; });
+  }
+
+  function pvCommit(skipped) {
+    var pv = state.pv;
+    if (!pv || pv.thinking || pv.preparing || pv.finished) return;
+    var answer = ($('pvAnswer') ? $('pvAnswer').value : '') || '';
+    if (!skipped && answer.trim().length < 5) { toast('请先作答，至少写 5 个字'); return; }
+    pvPushUser(skipped ? '（跳过此题）' : answer);
+    var idx = pv.index;
+    if (pv.phase === 'main') pv.answers[idx] = skipped ? '' : answer.trim();
+    else pv.answers[idx] = (pv.answers[idx] || '') + '\n' + (skipped ? '' : answer.trim());
+    pv.thinking = true;
+    renderPracticeInterview();
+    var phase = pv.phase;
+    if (phase === 'main') {
+      practical.followUp({ question: pv.questions[idx].text, answer: answer, round: 1 }, function (err, text) {
+        if (!state.pv || state.pv !== pv) return;
+        pv.phase = 'followup';
+        pvPushAI(text, 'followup', { category: 'AI 追问' });
+        pv.thinking = false;
+        renderPracticeInterview();
+      });
+    } else {
+      var next = pv.index + 1;
+      if (next >= pv.questions.length) { pv.thinking = false; pvFinish(); return; }
+      pv.index = next;
+      pvAskMain(next);
+      pv.thinking = false;
+      renderPracticeInterview();
+    }
+  }
+
+  function pvFinish() {
+    var pv = state.pv;
+    if (pv.finished) return;
+    pv.finished = true;
+    if (pvTimer) clearInterval(pvTimer);
+    pvPushAI('我已经记录完你的全部回答，正在生成专属评估报告…', 'closing');
+    pv.thinking = true;
+    renderPracticeInterview();
+    var durationSec = Math.floor((Date.now() - pv.startAt) / 1000);
+    var answersRef = pv.answers;
+    var qaList = pv.questions.map(function (q, i) {
+      return { category: q.category, question: q.text, answer: answersRef[i] || '' };
+    });
+    practical.evaluate({ qaList: qaList, positionName: pv.positionName, profile: pv.profile }, function (report) {
+      var isReal = !!(report.isReal && pv.isRealAI);
+      var record = {
+        id: String(Date.now()), positionId: 'frontend', difficultyId: 'practical',
+        positionName: pv.positionName, difficultyName: '实战面试 · ' + (isReal ? 'AI' : '演示'),
+        date: ai.formatDate(new Date()), totalScore: report.totalScore, grade: report.grade,
+        summary: report.summary, suggestion: report.suggestion,
+        dimensions: report.dimensions, reviews: report.reviews,
+        answeredCount: report.reviews.filter(function (r) { return (r.answer || '').trim(); }).length,
+        durationSec: durationSec, mode: 'practical',
+      };
+      store.add(record);
+      window.__lastReport = record;
+      setTimeout(function () { navigate('report', 'id=' + record.id); }, 600);
+    });
   }
 
   // ---------- 面试（对话式：主问题 → 动态追问 → 下一题）----------
