@@ -506,9 +506,8 @@
         + '    <span class="saved-meta">' + esc(savedMeta) + ' · 已识别 ' + savedSections + ' 个板块</span></div>'
         + '   <span class="resume-arrow">›</span>'
         + '  </div>'
-        + '  <div class="saved-actions"><button class="saved-btn primary" id="savedUse">使用上次简历</button>'
-        + '   <button class="saved-btn ghost" id="savedReupload">重新上传</button>'
-        + '   <span class="saved-del" id="savedDel">删除</span></div>'
+        + '  <div class="saved-actions"><button class="saved-btn primary" id="savedReupload">重新上传</button>'
+        + '   <button class="saved-btn ghost" id="savedDel">删除</button></div>'
         + '  <div class="resume-privacy">简历支持自主修改、删除隐私信息，改动后请保存</div>'
         + ' </div>'
       : ' <div class="resume-card">'
@@ -543,13 +542,6 @@
       p.showPicker = true; renderPrepare();
     };
     if ($('resumeCard')) $('resumeCard').onclick = function () { $('resumeInput').click(); };
-    if ($('savedUse')) $('savedUse').onclick = function () {
-      var rec = resumeStore && resumeStore.load();
-      if (!rec) { toast('未找到已保存简历'); return; }
-      state.resumeProfile = rec.profile;
-      state.resumeDraft = Object.assign({}, rec.draft, { confirmed: true });
-      toast('已使用上次简历');
-    };
     if ($('savedEdit')) $('savedEdit').onclick = function () {
       var rec = resumeStore && resumeStore.load();
       if (rec) {
