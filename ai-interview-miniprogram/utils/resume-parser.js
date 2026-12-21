@@ -139,6 +139,22 @@ function buildSections(profile) {
   return sections;
 }
 
+// 识别结果质量校验：避免只提到一个空标题（如 "Personal resume"）就当成功。
+// 真实简历至少有一个大项且含实质内容；空大项/极少内容视为质量不达标。
+function isProfileUsable(profile) {
+  if (!profile || !Array.isArray(profile.sections) || !profile.sections.length) return false;
+  var totalItems = 0;
+  var totalChars = 0;
+  profile.sections.forEach(function (s) {
+    var items = Array.isArray(s.items) ? s.items : [];
+    totalItems += items.length;
+    items.forEach(function (it) { totalChars += String(it || '').length; });
+  });
+  if (totalItems < 1 || totalChars < 20) return false;
+  if (profile.sections.length === 1 && totalChars < 30) return false;
+  return true;
+}
+
 // 编辑页读取某个板块的原始内容（真实大项返回 title+items；旧板块返回字段定义+值）
 function getSectionForEdit(profile, key) {
   if (!profile || !key) return null;
@@ -365,6 +381,7 @@ module.exports = {
   RESUME_TEXT_USER_PREFIX: RESUME_TEXT_USER_PREFIX,
   emptyProfile: emptyProfile,
   buildSections: buildSections,
+  isProfileUsable: isProfileUsable,
   getSectionForEdit: getSectionForEdit,
   hasValue: hasValue,
   resolveOptions: resolveOptions,
