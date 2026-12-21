@@ -1,4 +1,5 @@
 const bank = require('../../utils/question-bank.js');
+const app = getApp();
 
 Page({
   data: {
@@ -24,6 +25,16 @@ Page({
       questionCount: difficulty ? difficulty.count : 5,
       minutes: difficulty ? difficulty.minutes : 8,
     });
+  },
+
+  onShow: function () {
+    const draft = app.globalData.resumeDraft;
+    if (draft && draft.confirmed) {
+      this.setData({
+        resumeName: draft.displayName || draft.name,
+        resumeKind: draft.kind,
+      });
+    }
   },
 
   openPicker: function () {
@@ -76,15 +87,23 @@ Page({
 
   // 上传文件：从微信聊天会话选择 PDF / Word / TXT 等
   chooseResumeFile: function () {
-    const that = this;
     wx.chooseMessageFile({
       count: 1,
       type: 'file',
       success: function (res) {
         const file = res.tempFiles && res.tempFiles[0];
         if (!file) return;
-        that.setData({ resumeName: file.name, resumeKind: 'file' });
-        wx.showToast({ title: '文件已选择', icon: 'success' });
+        app.globalData.resumeDraft = {
+          kind: 'file',
+          name: file.name,
+          displayName: file.name,
+          path: file.path || '',
+          size: file.size || 0,
+          remark: '',
+          tags: [],
+          confirmed: false,
+        };
+        wx.navigateTo({ url: '/pages/resume-confirm/resume-confirm' });
       },
       fail: function (err) {
         if (err && err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
@@ -95,7 +114,6 @@ Page({
 
   // 上传截图：从手机相册选择 / 拍照
   chooseResumeImage: function () {
-    const that = this;
     wx.chooseMedia({
       count: 1,
       mediaType: ['image'],
@@ -103,8 +121,18 @@ Page({
       success: function (res) {
         const file = res.tempFiles && res.tempFiles[0];
         if (!file) return;
-        that.setData({ resumeName: '简历截图_' + Date.now() + '.png', resumeKind: 'image' });
-        wx.showToast({ title: '截图已选择', icon: 'success' });
+        const name = '简历截图_' + Date.now() + '.png';
+        app.globalData.resumeDraft = {
+          kind: 'image',
+          name: name,
+          displayName: name,
+          path: file.tempFilePath || '',
+          size: file.size || 0,
+          remark: '',
+          tags: [],
+          confirmed: false,
+        };
+        wx.navigateTo({ url: '/pages/resume-confirm/resume-confirm' });
       },
       fail: function (err) {
         if (err && err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
@@ -114,6 +142,7 @@ Page({
   },
 
   clearResume: function () {
+    app.globalData.resumeDraft = null;
     this.setData({ resumeName: '', resumeKind: '' });
   },
 
