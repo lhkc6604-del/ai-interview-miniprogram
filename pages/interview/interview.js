@@ -6,18 +6,15 @@ Page({
   data: {
     positionName: '前端工程师',
     difficultyName: '基础面',
-    questions: [],
-    question: null,
-    currentIndex: 0,
-    progress: 20,
+    messages: [],
     answer: '',
-    answerLength: 0,
-    hintVisible: false,
     thinking: false,
+    hintVisible: false,
     showExit: false,
     elapsedText: '00:00',
-    isLast: false,
-    submitText: '提交并进入下一题',
+    scrollToView: '',
+    currentIndex: 0,
+    totalQuestions: 0,
   },
 
   onLoad: function (options) {
@@ -28,18 +25,22 @@ Page({
 
     this.positionId = position.id;
     this.difficultyId = difficulty.id;
+    this.questions = questions;
     this.answers = [];
+    this.phase = 'main';
+    this.msgSeq = 0;
     this.startAt = Date.now();
-    this.totalSec = difficulty.minutes * 60;
+    this.finished = false;
 
     this.setData({
       positionName: position.name,
       difficultyName: difficulty.name,
-      questions: questions,
-      question: questions[0],
-      isLast: questions.length === 1,
-      submitText: questions.length === 1 ? '提交并生成报告' : '提交并进入下一题',
+      totalQuestions: questions.length,
     });
+
+    // 开场问候 + 第一题
+    this.pushAI('你好，我是今天的 AI 面试官。我们采用对话式面试：我先提问，你作答后我会追问细节。请像真实面试一样，先给结论，再展开理由和案例。', 'greeting');
+    this.askMain(0);
 
     this.timer = setInterval(function () {
       self.setData({
@@ -52,9 +53,51 @@ Page({
     if (this.timer) clearInterval(this.timer);
   },
 
+  nextId: function () {
+    this.msgSeq += 1;
+    return 'msg-' + this.msgSeq;
+  },
+
+  pushAI: function (text, kind, extra) {
+    const msg = Object.assign({
+      id: this.nextId(),
+      role: 'ai',
+      text: text,
+      kind: kind || 'message',
+    }, extra || {});
+    this.setData({
+      messages: this.data.messages.concat([msg]),
+      scrollToView: msg.id,
+    });
+  },
+
+  pushUser: function (text) {
+    const msg = {
+      id: this.nextId(),
+      role: 'user',
+      text: text,
+      kind: 'answer',
+    };
+    this.setData({
+      messages: this.data.messages.concat([msg]),
+      scrollToView: msg.id,
+    });
+  },
+
+  askMain: function (index) {
+    const q = this.questions[index];
+    this.phase = 'main';
+    this.setData({ hintVisible: false });
+    this.pushAI(q.text, 'question', {
+      category: q.category,
+      number: index + 1,
+      hint: q.hint,
+      showHint: true,
+    });
+  },
+
   onInput: function (event) {
-    const value = event.detail.value;
-    this.setData({ answer: value, answerLength: value.trim().length });
+    this.setData({ answer: event.detail.value });
   },
 
   toggleHint: function () {
@@ -77,49 +120,69 @@ Page({
   },
 
   submitAnswer: function () {
-    this.commitAnswer(false);
+    this.commit(false);
   },
 
   skipAnswer: function () {
-    this.commitAnswer(true);
+    this.commit(true);
   },
 
-  commitAnswer: function (skipped) {
-    if (this.data.thinking) return;
-    const answer = this.data.answer;
+  commit: function (skipped) {
+    if (this.data.thinking || this.finished) return;
+    const answer = this.data.answer || '';
     if (!skipped && answer.trim().length < 5) {
       wx.showToast({ title: '请先作答，至少写 5 个字', icon: 'none' });
       return;
     }
 
-    this.answers.push(answer);
-    this.setData({ thinking: true, hintVisible: false });
+    // 记录用户气泡
+    this.pushUser(skipped ? '（跳过此题）' : answer);
+
+    // 归档答案：主回答与追问回答合并到同一题
+    const idx = this.data.currentIndex;
+    if (this.phase === 'main') {
+      this.answers[idx] = skipped ? '' : answer.trim();
+    } else {
+      const follow = skipped ? '' : answer.trim();
+      this.answers[idx] = (this.answers[idx] || '') + '\n' + follow;
+    }
+
+    this.setData({ answer: '', thinking: true, hintVisible: false });
 
     const self = this;
+    const phase = this.phase;
     setTimeout(function () {
-      const nextIndex = self.data.currentIndex + 1;
-      if (nextIndex >= self.data.questions.length) {
-        self.finishInterview();
-        return;
+      if (phase === 'main') {
+        // 主回答后：动态追问
+        const q = self.questions[idx];
+        const followText = ai.generateFollowUp(q, answer, idx);
+        self.phase = 'followup';
+        self.pushAI(followText, 'followup', { category: '追问' });
+        self.setData({ thinking: false });
+      } else {
+        // 追问后：进入下一题或结束
+        const next = self.data.currentIndex + 1;
+        if (next >= self.questions.length) {
+          self.finishInterview();
+          return;
+        }
+        self.setData({ currentIndex: next });
+        self.askMain(next);
+        self.setData({ thinking: false });
       }
-      self.setData({
-        currentIndex: nextIndex,
-        question: self.data.questions[nextIndex],
-        progress: Math.round((nextIndex + 1) / self.data.questions.length * 100),
-        answer: '',
-        answerLength: 0,
-        thinking: false,
-        isLast: nextIndex === self.data.questions.length - 1,
-        submitText: nextIndex === self.data.questions.length - 1 ? '提交并生成报告' : '提交并进入下一题',
-      });
-    }, 750);
+    }, 800);
   },
 
   finishInterview: function () {
+    if (this.finished) return;
+    this.finished = true;
     if (this.timer) clearInterval(this.timer);
+
+    this.pushAI('好的，我已经完成对你全部回答的记录。现在生成评估报告，请稍候…', 'closing');
     const durationSec = Math.floor((Date.now() - this.startAt) / 1000);
+
     const report = ai.generateReport({
-      questions: this.data.questions,
+      questions: this.questions,
       answers: this.answers,
       positionName: this.data.positionName,
       difficultyName: this.data.difficultyName,
@@ -148,8 +211,11 @@ Page({
     app.globalData.lastReport = record;
     app.globalData.lastParams = { position: this.positionId, difficulty: this.difficultyId };
 
-    wx.redirectTo({
-      url: '/pages/report/report?id=' + record.id + (saved.error ? '&saveFailed=1' : ''),
-    });
+    const self = this;
+    setTimeout(function () {
+      wx.redirectTo({
+        url: '/pages/report/report?id=' + record.id + (saved.error ? '&saveFailed=1' : ''),
+      });
+    }, 900);
   },
 });
