@@ -1,0 +1,128 @@
+.edit-page {
+  min-height: 100vh;
+  background: #f5f6f2;
+  padding: 32rpx 32rpx 180rpx;
+  box-sizing: border-box;
+}
+.edit-head {
+  display: flex;
+  align-items: center;
+  padding: 24rpx;
+  background: #2f3d2a;
+  border-radius: 22rpx;
+  margin-bottom: 32rpx;
+}
+.edit-head-icon {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 18rpx;
+  background: rgba(255,255,255,0.14);
+  color: #c3d98a;
+  font-size: 36rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 20rpx;
+  flex: none;
+}
+.edit-head-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #ffffff;
+}
+.edit-head-sub {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #b9c4a8;
+}
+
+.field-list {
+  background: #ffffff;
+  border: 2rpx solid #e8ecdf;
+  border-radius: 22rpx;
+  padding: 8rpx 24rpx 24rpx;
+}
+.field {
+  padding: 20rpx 0 4rpx;
+  border-bottom: 2rpx solid #f0f2ec;
+}
+.field:last-child {
+  border-bottom: none;
+}
+.field-label {
+  display: block;
+  font-size: 24rpx;
+  color: #6a7358;
+  margin-bottom: 12rpx;
+}
+.field-input {
+  width: 100%;
+  min-height: 84rpx;
+  background: #f8faf5;
+  border: 2rpx solid #e8ecdf;
+  border-radius: 16rpx;
+  padding: 0 22rpx;
+  box-sizing: border-box;
+  font-size: 27rpx;
+  color: #232d1c;
+  line-height: 84rpx;
+}
+.picker-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.picker-caret {
+  color: #9aa0a0;
+  font-size: 30rpx;
+}
+.field-area {
+  width: 100%;
+  min-height: 160rpx;
+  background: #f8faf5;
+  border: 2rpx solid #e8ecdf;
+  border-radius: 16rpx;
+  padding: 18rpx 22rpx;
+  box-sizing: border-box;
+  font-size: 27rpx;
+  color: #232d1c;
+  line-height: 1.6;
+}
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+}
+.tag-item {
+  padding: 14rpx 26rpx;
+  margin: 0 14rpx 14rpx 0;
+  background: #f8faf5;
+  border: 2rpx solid #e8ecdf;
+  border-radius: 30rpx;
+  font-size: 24rpx;
+  color: #6a7358;
+}
+.tag-item.active {
+  background: #2f3d2a;
+  border-color: #2f3d2a;
+  color: #ffffff;
+}
+
+.save-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, #f5f6f2 70%, transparent);
+}
+.save-btn {
+  height: 92rpx;
+  line-height: 92rpx;
+  border-radius: 22rpx;
+  background: #6b8e23;
+  color: #ffffff;
+  font-size: 30rpx;
+  font-weight: 600;
+  border: none;
+}
+.save-btn::after { border: none; }
