@@ -245,11 +245,12 @@
       + ' <div class="resume-card" id="resumeCard">'
       + '  <div class="resume-icon">↑</div>'
       + '  <div class="resume-text"><span class="resume-title">' + (p.resumeName ? '简历已选择' : '上传简历') + '</span>'
-      + '   <span class="resume-desc' + (p.resumeName ? ' file' : '') + '">' + (p.resumeName ? esc(p.resumeName) : '让题目更贴合你') + '</span></div>'
+      + '   <span class="resume-desc' + (p.resumeName ? ' file' : '') + '">' + (p.resumeName ? esc(p.resumeName) : '支持微信文件 / PDF / 截图') + '</span></div>'
       + '  <span class="optional-tag">可选</span>'
       + '  ' + (p.resumeName ? '<span class="resume-del" id="resumeDel">×</span>' : '')
       + ' </div>'
       + ' <input type="file" id="resumeInput" accept=".pdf,.doc,.docx,.txt" style="display:none">'
+      + ' <input type="file" id="resumeImageInput" accept="image/*" style="display:none">'
       + ' <div class="bottom-bar"><button class="primary-btn" id="btnPrepareStart">开始模拟面试 →</button></div>'
       + ' <div class="prepare-back" id="prepareBack">‹ 返回首页</div>'
       + '</div>'
@@ -259,10 +260,26 @@
       p.activeGroup = p.selectedGroupId || p.activeGroup;
       p.showPicker = true; renderPrepare();
     };
-    $('resumeCard').onclick = function () { $('resumeInput').click(); };
+    $('resumeCard').onclick = function () {
+      showModal({
+        title: '上传简历',
+        content: '选择文件来源（当前仅记录文件名，解析功能下一阶段接入）',
+        buttons: [
+          { text: '取消' },
+          { text: '文件 / PDF', primary: true, onClick: function () { $('resumeInput').click(); } },
+          { text: '截图 / 图片', onClick: function () { $('resumeImageInput').click(); } },
+        ],
+      });
+    };
     $('resumeInput').onchange = function (e) {
       var f = e.target.files && e.target.files[0];
       if (f) { p.resumeName = f.name; renderPrepare(); toast('简历已选择'); }
+      e.target.value = '';
+    };
+    $('resumeImageInput').onchange = function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (f) { p.resumeName = f.name; renderPrepare(); toast('截图已选择'); }
+      e.target.value = '';
     };
     if ($('resumeDel')) $('resumeDel').onclick = function (e) { e.stopPropagation(); p.resumeName = ''; renderPrepare(); };
     $('prepareBack').onclick = function () { state.view = 'home'; renderHome(); };
