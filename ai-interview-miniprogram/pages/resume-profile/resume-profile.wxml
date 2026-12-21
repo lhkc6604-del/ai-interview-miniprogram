@@ -1,0 +1,44 @@
+<view class="profile-page" wx:if="{{sections.length > 0}}">
+  <view class="top-card" bindtap="previewResume">
+    <image wx:if="{{imagePath}}" class="top-image" src="{{imagePath}}" mode="aspectFit"></image>
+    <view wx:else class="top-doc">
+      <view class="top-doc-icon">文</view>
+      <text class="top-doc-name">简历文档</text>
+      <text class="top-doc-hint">已提取文字内容</text>
+    </view>
+    <view class="top-badge">{{isManual ? '手动填写' : (profile.recognizedBy === 'mock' ? '演示数据' : 'AI 已识别')}}</view>
+  </view>
+
+  <view class="result-tip">
+    <view class="tip-dot"></view>
+    <text>{{sourceTip}}，点开板块可编辑</text>
+  </view>
+
+  <view class="section-list">
+    <view
+      class="section-card"
+      wx:for="{{sections}}"
+      wx:key="key"
+      data-key="{{item.key}}"
+      bindtap="openSection"
+    >
+      <view class="section-icon">{{item.icon}}</view>
+      <view class="section-body">
+        <view class="section-line">
+          <text class="section-title">{{item.title}}</text>
+          <text class="section-count">{{item.count}} 项</text>
+        </view>
+        <view class="section-summary">{{item.summary}}</view>
+      </view>
+      <view class="section-arrow">›</view>
+    </view>
+  </view>
+
+  <view class="notice">简历支持自主修改、删除隐私信息，改动后请保存</view>
+
+  <view class="bottom-bar">
+    <button class="btn-ghost" bindtap="reUpload">重新上传</button>
+    <button class="btn-danger" bindtap="removeResume">删除</button>
+    <button class="btn-primary" bindtap="confirmUse">确认使用</button>
+  </view>
+</view>
