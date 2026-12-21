@@ -27,10 +27,17 @@ function build() {
   // 浏览器端没有 require，这里把该表达式替换为内联 JSON 字面量。
   const positionsRaw = fs.readFileSync(path.join(UTILS, 'positions.json'), 'utf8');
   const positions = JSON.parse(positionsRaw);
-  const bankSrc = readModule('question-bank.js').replace(
-    /require\(['"]\.\/positions\.json['"]\)\.groups/,
-    JSON.stringify(positions.groups)
-  );
+  const questionsRaw = fs.readFileSync(path.join(UTILS, 'question-data.json'), 'utf8');
+  const questions = JSON.parse(questionsRaw);
+  const bankSrc = readModule('question-bank.js')
+    .replace(
+      /require\(['"]\.\/positions\.json['"]\)\.groups/,
+      JSON.stringify(positions.groups)
+    )
+    .replace(
+      /require\(['"]\.\/question-data\.json['"]\)/,
+      JSON.stringify(questions)
+    );
   const bank = expose(bankSrc, 'bank');
   const ai = expose(readModule('ai-engine.js'), 'ai');
   const storeSrc = expose(readModule('history-store.js'), 'store');
