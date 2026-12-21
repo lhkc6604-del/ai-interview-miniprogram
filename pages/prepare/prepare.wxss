@@ -76,21 +76,26 @@
 }
 
 .resume-card {
+  margin-top: 24rpx;
+  background: #2f3d2a;
+  border-radius: 28rpx;
+  padding: 10rpx 34rpx;
+  box-shadow: 0 12rpx 32rpx rgba(47, 61, 42, 0.18);
+}
+.resume-entry {
   display: flex;
   align-items: center;
-  margin-top: 24rpx;
-  background: #ffffff;
-  border: 2rpx solid #e8ecdf;
-  border-radius: 28rpx;
-  padding: 32rpx 34rpx;
+  padding: 30rpx 0;
 }
 .resume-icon {
-  width: 72rpx;
-  height: 72rpx;
+  width: 80rpx;
+  height: 80rpx;
+  flex: none;
   border-radius: 22rpx;
-  background: #f0f5e6;
-  color: #6b8e23;
+  background: rgba(255, 255, 255, 0.14);
+  color: #c3d98a;
   font-size: 40rpx;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -105,34 +110,37 @@
 .resume-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #232d1c;
+  color: #ffffff;
 }
 .resume-desc {
   margin-top: 6rpx;
+  max-width: 100%;
   font-size: 22rpx;
-  color: #9aa0a0;
+  color: #b9c4a8;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .resume-desc.file {
-  color: #6b8e23;
-}
-.optional-tag {
-  font-size: 22rpx;
-  color: #8a927e;
-  background: #f0f5e6;
-  padding: 8rpx 18rpx;
-  border-radius: 24rpx;
-  margin-left: 12rpx;
+  color: #c3d98a;
+  font-weight: 600;
 }
 .resume-del {
-  font-size: 36rpx;
-  color: #9aa0a0;
-  margin-left: 16rpx;
+  flex: none;
+  width: 40rpx;
+  height: 40rpx;
+  font-size: 34rpx;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 40rpx;
+  text-align: center;
+  margin-right: 6rpx;
+}
+.resume-arrow {
+  font-size: 52rpx;
+  color: rgba(255, 255, 255, 0.5);
+  margin-left: 8rpx;
   line-height: 1;
 }
-
 .resume-note {
   margin: 16rpx 8rpx 0;
 }
@@ -333,6 +341,7 @@
 }
 
 .sheet-btn {
+  width: auto;
   margin: 16rpx 36rpx 0;
   background: #6b8e23;
   color: #ffffff;
