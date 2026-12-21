@@ -1,0 +1,36 @@
+<view class="rec-page">
+  <view class="rec-glow"></view>
+
+  <view class="rec-stage">
+    <view class="rec-scan-card" wx:if="{{phase === 'recognizing'}}">
+      <view class="rec-scan-line"></view>
+      <view class="rec-line w-short"></view>
+      <view class="rec-line w-long"></view>
+      <view class="rec-line w-mid"></view>
+      <view class="rec-line w-long"></view>
+      <view class="rec-line w-mid"></view>
+      <view class="rec-line w-short"></view>
+      <view class="rec-line w-long"></view>
+      <view class="rec-corner tl"></view>
+      <view class="rec-corner tr"></view>
+      <view class="rec-corner bl"></view>
+      <view class="rec-corner br"></view>
+    </view>
+    <view class="rec-fail-icon" wx:else>!</view>
+  </view>
+
+  <text class="rec-title">{{phase === 'recognizing' ? '正在识别简历' : '识别失败'}}</text>
+  <text class="rec-tip">{{phase === 'recognizing' ? tip : (failReason || '没能读取到简历内容，可以重新上传或手动填写。')}}</text>
+
+  <view class="rec-progress-wrap" wx:if="{{phase === 'recognizing'}}">
+    <view class="rec-track"><view class="rec-fill" style="width:{{progress}}%"></view></view>
+    <text class="rec-percent">{{progress}}%</text>
+  </view>
+
+  <view class="rec-actions" wx:if="{{phase === 'failed'}}">
+    <button class="rec-btn ghost" bindtap="reUpload">重新上传</button>
+    <button class="rec-btn primary" bindtap="goProfileManual">手动填写</button>
+  </view>
+
+  <text class="rec-footnote">简历支持自主修改、删除隐私信息，改动后请保存</text>
+</view>
