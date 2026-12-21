@@ -2,10 +2,14 @@ const bank = require('../../utils/question-bank.js');
 
 Page({
   data: {
-    positions: bank.POSITIONS,
+    groups: bank.POSITION_GROUPS,
     difficulties: bank.DIFFICULTIES,
-    selectedPosition: '',
+    activeGroupId: 'tech',
+    activeChildren: bank.POSITION_GROUPS[0].children,
+    selectedGroupId: '',
+    selectedChildId: '',
     selectedPositionName: '',
+    selectedBank: '',
     selectedDifficulty: 'basic',
     questionCount: 5,
     minutes: 8,
@@ -22,7 +26,13 @@ Page({
   },
 
   openPicker: function () {
-    this.setData({ showPicker: true });
+    const gid = this.data.selectedGroupId || this.data.activeGroupId;
+    const group = bank.findGroup(gid) || bank.POSITION_GROUPS[0];
+    this.setData({
+      activeGroupId: group.id,
+      activeChildren: group.children,
+      showPicker: true,
+    });
   },
 
   closePicker: function () {
@@ -31,12 +41,35 @@ Page({
 
   noop: function () {},
 
-  selectPosition: function (event) {
-    const id = event.currentTarget.dataset.id;
-    const position = bank.findPosition(id);
+  clearPicked: function () {
     this.setData({
-      selectedPosition: id,
-      selectedPositionName: position ? position.name : '',
+      selectedGroupId: '',
+      selectedChildId: '',
+      selectedPositionName: '',
+      selectedBank: '',
+    });
+  },
+
+  selectGroup: function (event) {
+    const gid = event.currentTarget.dataset.id;
+    const group = bank.findGroup(gid);
+    if (!group) return;
+    this.setData({ activeGroupId: gid, activeChildren: group.children });
+  },
+
+  selectChild: function (event) {
+    const cid = event.currentTarget.dataset.id;
+    const child = bank.findChild(this.data.activeGroupId, cid);
+    if (!child) return;
+    const group = bank.findGroup(this.data.activeGroupId);
+    const difficulty = bank.findDifficulty(this.data.selectedDifficulty);
+    this.setData({
+      selectedGroupId: group.id,
+      selectedChildId: child.id,
+      selectedPositionName: child.name,
+      selectedBank: child.bank,
+      questionCount: difficulty ? difficulty.count : 5,
+      minutes: difficulty ? difficulty.minutes : 8,
     });
   },
 
@@ -73,19 +106,15 @@ Page({
   },
 
   startInterview: function () {
-    if (!this.data.selectedPosition) {
+    if (!this.data.selectedBank) {
       this.setData({ showPicker: true });
       wx.showToast({ title: '请先选择岗位', icon: 'none' });
       return;
     }
-    const position = bank.findPosition(this.data.selectedPosition);
-    const difficulty = bank.findDifficulty(this.data.selectedDifficulty);
-    if (!position || !difficulty) {
-      wx.showToast({ title: '岗位或难度无效', icon: 'none' });
-      return;
-    }
     wx.navigateTo({
-      url: '/pages/interview/interview?position=' + position.id + '&difficulty=' + difficulty.id,
+      url: '/pages/interview/interview?position=' + this.data.selectedBank
+        + '&difficulty=' + this.data.selectedDifficulty
+        + '&label=' + encodeURIComponent(this.data.selectedPositionName),
     });
   },
 });
