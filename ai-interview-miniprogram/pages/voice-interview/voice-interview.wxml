@@ -1,0 +1,98 @@
+<view class="call-page">
+  <!-- 自定义状态栏占位 + 胶囊 -->
+  <view class="call-statusbar">
+    <text class="cs-time">{{elapsedText}}</text>
+    <view class="cs-pill"><view class="cs-dot"></view><text>{{elapsedText}}</text></view>
+    <text class="cs-mic">●</text>
+  </view>
+  <view class="call-nav">
+    <view class="call-back" bindtap="onBack">‹</view>
+    <text class="call-nav-title">语音面试</text>
+    <view class="call-nav-tools">🎙 ◉</view>
+  </view>
+
+  <!-- 来电邀请态 -->
+  <view class="call-center" wx:if="{{phase === 'incoming'}}">
+    <view class="call-avatar-wrap">
+      <view class="call-avatar"><text class="call-avatar-fb">AI</text></view>
+    </view>
+    <view class="call-name">AI 面试官</view>
+    <view class="call-sub">{{statusText}}</view>
+  </view>
+  <view class="call-actions" wx:if="{{phase === 'incoming'}}">
+    <view class="call-btn-wrap">
+      <view class="call-btn reject" bindtap="rejectCall">⌕</view>
+      <text class="call-btn-label">拒绝</text>
+    </view>
+    <view class="call-btn-wrap">
+      <view class="call-btn accept" bindtap="acceptCall">⌁</view>
+      <text class="call-btn-label">接听</text>
+    </view>
+  </view>
+
+  <!-- 通话中态 -->
+  <view class="call-center" wx:if="{{phase === 'connected'}}">
+    <view class="call-avatar-wrap {{speaking ? 'speaking' : ''}}">
+      <view class="call-avatar"><text class="call-avatar-fb">AI</text></view>
+    </view>
+    <view class="call-name">AI 面试官</view>
+    <view class="call-sub" wx:if="{{!liveText}}">{{statusText}}</view>
+    <view class="call-wave" wx:if="{{speaking}}">
+      <view class="wave-bar" wx:for="{{[1,2,3,4,5,6,7]}}" wx:key="*this"></view>
+    </view>
+    <view class="call-qno">第 {{currentIndex + 1}} / {{totalQuestions}} 题</view>
+    <view class="call-live-bubble" wx:if="{{liveText}}">{{liveText}}</view>
+  </view>
+
+  <view class="call-controls" wx:if="{{phase === 'connected'}}">
+    <view class="call-mode-switch">
+      <view class="mode-item {{inputMode === 'voice' ? 'active' : ''}}" bindtap="switchVoice">🎤 说话</view>
+      <view class="mode-item {{inputMode === 'text' ? 'active' : ''}}" bindtap="switchText">⌨ 打字</view>
+    </view>
+
+    <view wx:if="{{inputMode === 'voice'}}">
+      <view
+        class="call-ptt {{recording ? 'listening' : ''}}"
+        bindtouchstart="onRecordStart"
+        bindtouchend="onRecordEnd"
+      >{{recording ? '松开结束' : '按住说话'}}</view>
+      <view class="record-hint" wx:if="{{lastRecordSec}}">已录音 {{lastRecordSec}} 秒 · 请把回答打成文字提交</view>
+    </view>
+
+    <view class="call-textbar" wx:if="{{inputMode === 'text'}}">
+      <input
+        class="call-text-input"
+        value="{{answer}}"
+        bindinput="onInput"
+        placeholder="输入你的回答…"
+        confirm-type="send"
+        bindconfirm="submitAnswer"
+        disabled="{{thinking}}"
+      />
+      <view class="call-text-send" bindtap="submitAnswer">发送</view>
+    </view>
+
+    <view class="call-hangup" bindtap="requestHangup">📕 挂断</view>
+  </view>
+
+  <!-- 挂断过渡态 -->
+  <view class="call-center" wx:if="{{phase === 'hangup'}}">
+    <view class="call-avatar-wrap">
+      <view class="call-avatar"><text class="call-avatar-fb">AI</text></view>
+    </view>
+    <view class="call-name">通话已结束</view>
+    <view class="call-sub">正在生成评估报告…</view>
+  </view>
+
+  <!-- 结束确认弹窗 -->
+  <view class="modal-mask" wx:if="{{showExit}}" bindtap="cancelExit">
+    <view class="modal-box" catchtap="noop">
+      <text class="modal-title">结束语音面试？</text>
+      <text class="modal-desc">确认后将根据已作答内容生成评估报告。</text>
+      <view class="modal-actions">
+        <button class="modal-cancel" bindtap="cancelExit">继续面试</button>
+        <button class="modal-confirm" bindtap="confirmHangup">确认挂断</button>
+      </view>
+    </view>
+  </view>
+</view>
