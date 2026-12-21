@@ -204,18 +204,19 @@
 }
 .picker-sheet {
   width: 100%;
-  max-height: 86vh;
-  overflow-y: auto;
+  height: 78vh;
   background: #ffffff;
   border-radius: 36rpx 36rpx 0 0;
-  padding: 40rpx 36rpx calc(40rpx + env(safe-area-inset-bottom));
+  padding: 36rpx 0 calc(24rpx + env(safe-area-inset-bottom));
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
 }
 .picker-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 24rpx;
+  padding: 0 36rpx 20rpx;
 }
 .picker-title {
   font-size: 34rpx;
@@ -227,61 +228,101 @@
   color: #9aa0a0;
   padding: 8rpx;
 }
-.section-label {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: #4f6b21;
-  margin: 28rpx 0 20rpx;
-}
-.position-grid {
+.picked-row {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 16rpx;
+  padding: 0 36rpx 22rpx;
+  border-bottom: 2rpx solid #f0f2ec;
 }
-.position-card {
-  width: calc(50% - 14rpx);
-  margin-right: 28rpx;
-  margin-bottom: 20rpx;
-  padding: 26rpx 22rpx;
-  background: #f8f9f5;
-  border: 2rpx solid #ecefe6;
-  border-radius: 22rpx;
-  position: relative;
-  box-sizing: border-box;
+.picked-label {
+  font-size: 26rpx;
+  color: #6b7280;
 }
-.position-card:nth-child(2n) {
-  margin-right: 0;
-}
-.position-card.active {
-  border-color: #6b8e23;
+.picked-tag {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
   background: #f0f5e6;
+  border: 2rpx solid #6b8e23;
+  color: #4f6b21;
+  font-size: 24rpx;
+  padding: 10rpx 18rpx;
+  border-radius: 12rpx;
 }
-.position-icon {
-  width: 64rpx;
-  height: 64rpx;
-  border-radius: 18rpx;
+.picked-x {
+  font-size: 28rpx;
+  color: #8a9a6b;
+  line-height: 1;
+}
+
+.two-col {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  border-bottom: 2rpx solid #f0f2ec;
+}
+.group-col {
+  width: 240rpx;
+  height: 100%;
+  background: #f6f7f3;
+}
+.group-item {
+  position: relative;
+  padding: 32rpx 24rpx;
+  font-size: 27rpx;
+  color: #5a6350;
+  border-left: 6rpx solid transparent;
+}
+.group-item.active {
+  background: #ffffff;
+  color: #232d1c;
+  font-weight: 600;
+  border-left-color: #6b8e23;
+}
+.group-name {
+  line-height: 1.4;
+}
+.group-badge {
+  position: absolute;
+  top: 28rpx;
+  right: 24rpx;
+  width: 32rpx;
+  height: 32rpx;
+  border-radius: 50%;
+  background: #6b8e23;
+  color: #ffffff;
+  font-size: 20rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 30rpx;
-  margin-bottom: 16rpx;
 }
-.position-name {
-  display: block;
-  font-size: 28rpx;
+.child-col {
+  flex: 1;
+  height: 100%;
+  background: #ffffff;
+}
+.child-item {
+  position: relative;
+  padding: 32rpx 36rpx;
+  font-size: 27rpx;
+  color: #3a4235;
+  border-bottom: 2rpx solid #f4f5f1;
+}
+.child-item.active {
+  color: #4f6b21;
   font-weight: 600;
-  color: #232d1c;
+  background: #f8fbf2;
 }
-.position-desc {
-  display: block;
-  margin-top: 6rpx;
-  font-size: 20rpx;
-  color: #9aa0a0;
+.child-name {
   line-height: 1.4;
 }
-.position-check {
+.child-check {
   position: absolute;
-  top: 18rpx;
-  right: 18rpx;
+  top: 50%;
+  right: 36rpx;
+  transform: translateY(-50%);
   width: 36rpx;
   height: 36rpx;
   border-radius: 50%;
@@ -292,16 +333,26 @@
   align-items: center;
   justify-content: center;
 }
+
+.difficulty-area {
+  padding: 22rpx 36rpx 8rpx;
+}
+.difficulty-label {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #4f6b21;
+  margin-bottom: 16rpx;
+}
 .difficulty-row {
   display: flex;
 }
 .difficulty-item {
   flex: 1;
   margin-right: 16rpx;
-  padding: 22rpx 16rpx;
+  padding: 18rpx 12rpx;
   background: #f8f9f5;
   border: 2rpx solid #ecefe6;
-  border-radius: 18rpx;
+  border-radius: 16rpx;
   text-align: center;
 }
 .difficulty-item:last-child {
@@ -313,24 +364,24 @@
 }
 .difficulty-name {
   display: block;
-  font-size: 26rpx;
+  font-size: 25rpx;
   font-weight: 600;
   color: #232d1c;
 }
 .difficulty-desc {
   display: block;
-  margin-top: 6rpx;
+  margin-top: 4rpx;
   font-size: 18rpx;
   color: #9aa0a0;
 }
 .sheet-btn {
-  margin-top: 36rpx;
+  margin: 16rpx 36rpx 0;
   background: #6b8e23;
   color: #ffffff;
   font-size: 30rpx;
   font-weight: 600;
   border-radius: 48rpx;
-  padding: 24rpx 0;
+  padding: 22rpx 0;
   border: none;
 }
 .sheet-btn::after {
