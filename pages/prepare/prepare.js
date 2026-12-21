@@ -1,4 +1,5 @@
 const bank = require('../../utils/question-bank.js');
+const app = getApp();
 
 Page({
   data: {
@@ -14,6 +15,7 @@ Page({
     questionCount: 5,
     minutes: 8,
     resumeName: '',
+    resumeKind: '',
     showPicker: false,
   },
 
@@ -23,6 +25,18 @@ Page({
       questionCount: difficulty ? difficulty.count : 5,
       minutes: difficulty ? difficulty.minutes : 8,
     });
+  },
+
+  onShow: function () {
+    const draft = app.globalData.resumeDraft;
+    if (draft && draft.confirmed) {
+      this.setData({
+        resumeName: draft.displayName || draft.name,
+        resumeKind: draft.kind,
+      });
+    } else {
+      this.setData({ resumeName: '', resumeKind: '' });
+    }
   },
 
   openPicker: function () {
@@ -73,31 +87,25 @@ Page({
     });
   },
 
-  chooseResume: function () {
-    const that = this;
-    wx.showActionSheet({
-      itemList: ['微信聊天文件 / PDF', '相册截图 / 拍照'],
-      success: function (res) {
-        if (res.tapIndex === 0) that.chooseResumeFile();
-        else if (res.tapIndex === 1) that.chooseResumeImage();
-      },
-      fail: function (err) {
-        if (err && err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
-      },
-    });
-  },
-
-  // 微信聊天文件（PDF / Word / TXT 等）
+  // 上传文件：从微信聊天会话选择 PDF / Word / TXT 等
   chooseResumeFile: function () {
-    const that = this;
     wx.chooseMessageFile({
       count: 1,
       type: 'file',
       success: function (res) {
         const file = res.tempFiles && res.tempFiles[0];
         if (!file) return;
-        that.setData({ resumeName: file.name });
-        wx.showToast({ title: '简历已选择', icon: 'success' });
+        app.globalData.resumeDraft = {
+          kind: 'file',
+          name: file.name,
+          displayName: file.name,
+          path: file.path || '',
+          size: file.size || 0,
+          remark: '',
+          tags: [],
+          confirmed: false,
+        };
+        wx.navigateTo({ url: '/pages/resume-confirm/resume-confirm' });
       },
       fail: function (err) {
         if (err && err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
@@ -106,9 +114,8 @@ Page({
     });
   },
 
-  // 相册截图 / 拍照
+  // 上传截图：从手机相册选择 / 拍照
   chooseResumeImage: function () {
-    const that = this;
     wx.chooseMedia({
       count: 1,
       mediaType: ['image'],
@@ -116,8 +123,19 @@ Page({
       success: function (res) {
         const file = res.tempFiles && res.tempFiles[0];
         if (!file) return;
-        that.setData({ resumeName: '简历截图_' + Date.now() + '.png' });
-        wx.showToast({ title: '截图已选择', icon: 'success' });
+        const name = '简历截图_' + Date.now() + '.png';
+        app.globalData.resumeDraft = {
+          kind: 'image',
+          name: name,
+          displayName: name,
+          path: file.tempFilePath || '',
+          size: file.size || 0,
+          remark: '',
+          tags: [],
+          confirmed: false,
+        };
+        // 截图走识别链路：识别中页 → 结构化资料页 → 返回准备页
+        wx.navigateTo({ url: '/pages/resume-recognizing/resume-recognizing' });
       },
       fail: function (err) {
         if (err && err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
@@ -127,7 +145,9 @@ Page({
   },
 
   clearResume: function () {
-    this.setData({ resumeName: '' });
+    app.globalData.resumeDraft = null;
+    app.globalData.resumeProfile = null;
+    this.setData({ resumeName: '', resumeKind: '' });
   },
 
   startInterview: function () {
