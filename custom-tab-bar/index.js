@@ -4,15 +4,15 @@ Component({
     list: [
       {
         pagePath: '/pages/index/index',
-        text: '首页',
-        icon: '/assets/tab-home.png',
-        activeIcon: '/assets/tab-home-active.png',
+        text: '面试',
+        icon: '/assets/tab-interview.png',
+        activeIcon: '/assets/tab-interview-active.png',
       },
       {
         pagePath: '/pages/history/history',
-        text: '面试记录',
-        icon: '/assets/tab-chart.png',
-        activeIcon: '/assets/tab-chart-active.png',
+        text: '记录',
+        icon: '/assets/tab-record.png',
+        activeIcon: '/assets/tab-record-active.png',
       },
       {
         pagePath: '/pages/profile/profile',
