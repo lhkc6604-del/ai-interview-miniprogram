@@ -1,0 +1,95 @@
+<view class="pi-page">
+  <!-- AI 定制题目中 -->
+  <view class="pi-preparing" wx:if="{{preparing}}">
+    <view class="pi-prep-ring"><view class="pi-prep-core">AI</view></view>
+    <text class="pi-prep-title">正在定制你的专属面试</text>
+    <text class="pi-prep-tip">{{prepareTip}}</text>
+    <view class="pi-prep-steps">
+      <view class="pi-prep-step"><text class="pi-step-dot on"></text>读取简历信息</view>
+      <view class="pi-prep-step"><text class="pi-step-dot on"></text>理解岗位 JD</view>
+      <view class="pi-prep-step"><text class="pi-step-dot pulse"></text>生成定制问题</view>
+    </view>
+  </view>
+
+  <!-- 面试对话 -->
+  <view class="chat-page" wx:else>
+    <view class="chat-header">
+      <view class="ai-avatar">AI</view>
+      <view class="header-text">
+        <text class="header-title">AI 面试官 · 实战</text>
+        <text class="header-subtitle">{{positionName}} · {{modeLabel}}</text>
+      </view>
+      <view class="header-right">
+        <text class="elapsed">{{elapsedText}}</text>
+        <view class="exit-button" bindtap="requestExit">结束</view>
+      </view>
+    </view>
+
+    <view class="progress-strip">
+      <view class="progress-track">
+        <view class="progress-fill" style="width: {{currentIndex === 0 ? 8 : currentIndex / totalQuestions * 100}}%;"></view>
+      </view>
+      <text class="progress-label">第 {{currentIndex + 1}} / {{totalQuestions}} 题</text>
+    </view>
+
+    <scroll-view
+      class="message-list"
+      scroll-y
+      scroll-into-view="{{scrollToView}}"
+      scroll-with-animation
+    >
+      <view class="message-wrap" wx:for="{{messages}}" wx:key="id" id="{{item.id}}">
+        <view class="ai-message" wx:if="{{item.role === 'ai'}}">
+          <view class="msg-avatar">{{item.kind === 'followup' ? '追' : 'AI'}}</view>
+          <view class="msg-content">
+            <view class="msg-category" wx:if="{{item.category}}">{{item.category}}</view>
+            <view class="bubble ai-bubble {{item.kind === 'greeting' ? 'soft-bubble' : ''}} {{item.kind === 'followup' ? 'follow-bubble' : ''}}">
+              <text class="bubble-text">{{item.text}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="user-message" wx:else>
+          <view class="bubble user-bubble"><text class="bubble-text">{{item.text}}</text></view>
+        </view>
+      </view>
+
+      <view class="ai-message typing-row" wx:if="{{thinking}}">
+        <view class="msg-avatar">AI</view>
+        <view class="typing-bubble">
+          <view class="typing-dot"></view>
+          <view class="typing-dot"></view>
+          <view class="typing-dot"></view>
+        </view>
+      </view>
+    </scroll-view>
+
+    <view class="input-bar">
+      <textarea
+        class="chat-input"
+        value="{{answer}}"
+        bindinput="onInput"
+        maxlength="1500"
+        placeholder="像真实面试一样作答，先给结论再展开…"
+        placeholder-class="chat-placeholder"
+        show-confirm-bar="{{false}}"
+        auto-height
+        disabled="{{thinking}}"
+      ></textarea>
+      <view class="input-actions">
+        <text class="skip-link" bindtap="skipAnswer">跳过</text>
+        <view class="send-btn {{answer.length < 5 ? 'disabled' : ''}}" bindtap="submitAnswer">发送</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="modal-mask" wx:if="{{showExit}}" bindtap="cancelExit">
+    <view class="modal-box" catchtap="noop">
+      <text class="modal-title">结束本次面试？</text>
+      <text class="modal-desc">已作答的内容不会保存，本次练习进度将丢失。</text>
+      <view class="modal-actions">
+        <button class="modal-cancel" bindtap="cancelExit">继续面试</button>
+        <button class="modal-confirm" bindtap="confirmExit">结束面试</button>
+      </view>
+    </view>
+  </view>
+</view>
