@@ -14,14 +14,23 @@
     <view class="main-arrow">›</view>
   </view>
 
-  <view class="resume-card" bindtap="chooseResume">
-    <view class="resume-del" wx:if="{{resumeName}}" catchtap="clearResume">×</view>
-    <view class="resume-icon {{resumeKind === 'image' ? 'resume-icon-image' : 'resume-icon-file'}}">{{resumeName ? (resumeKind === 'image' ? '图' : '文') : '↑'}}</view>
-    <view class="resume-text">
-      <text class="resume-title">{{resumeName ? '简历已选择' : '上传简历'}}</text>
-      <text class="resume-desc {{resumeName ? 'file' : ''}}">{{resumeName || '从微信聊天选择 · 自动识别文件 / 图片'}}</text>
+  <view class="resume-row">
+    <view class="resume-card" bindtap="chooseResumeFile">
+      <view class="resume-del" wx:if="{{resumeKind === 'file'}}" catchtap="clearResume">×</view>
+      <view class="resume-icon resume-icon-file">文</view>
+      <view class="resume-text">
+        <text class="resume-title">上传文件</text>
+        <text class="resume-desc {{resumeKind === 'file' ? 'file' : ''}}">{{resumeKind === 'file' ? resumeName : '从微信聊天选择'}}</text>
+      </view>
     </view>
-    <text class="optional-tag">可选</text>
+    <view class="resume-card" bindtap="chooseResumeImage">
+      <view class="resume-del" wx:if="{{resumeKind === 'image'}}" catchtap="clearResume">×</view>
+      <view class="resume-icon resume-icon-image">图</view>
+      <view class="resume-text">
+        <text class="resume-title">上传截图</text>
+        <text class="resume-desc {{resumeKind === 'image' ? 'file' : ''}}">{{resumeKind === 'image' ? resumeName : '从相册选择'}}</text>
+      </view>
+    </view>
   </view>
 
   <view class="bottom-bar">
