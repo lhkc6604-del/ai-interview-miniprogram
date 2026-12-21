@@ -1,5 +1,6 @@
 const app = getApp();
 const parser = require('../../utils/resume-parser.js');
+const pdfText = require('../../utils/pdf-text.js');
 
 Page({
   data: {
@@ -26,12 +27,18 @@ Page({
   onLoad: function () {
     const draft = app.globalData.resumeDraft;
     if (!draft || !draft.path) {
-      this.setData({ phase: 'failed', failReason: '简历图片不可用，请重新上传。' });
+      this.setData({ phase: 'failed', failReason: '简历文件不可用，请重新上传。' });
       return;
     }
 
     const that = this;
-    const tips = [
+    const isDoc = draft.kind === 'file' && !draft.text && !draft.base64;
+    const tips = isDoc ? [
+      '正在读取简历文档…',
+      '正在提取文档中的文字…',
+      '正在整理姓名与联系方式…',
+      '正在归纳教育与技能信息…',
+    ] : [
       '正在读取简历截图…',
       '正在提取姓名与联系方式…',
       '正在整理教育与工作经历…',
@@ -39,6 +46,7 @@ Page({
     ];
     let tipIndex = 0;
 
+    this.setData({ tip: tips[0] });
     this.progressTimer = setInterval(function () {
       const current = that.data.progress;
       if (current < 88) {
@@ -51,24 +59,46 @@ Page({
       that.setData({ tip: tips[tipIndex] });
     }, 460);
 
-    parser.parseResume(draft, function (err, profile, meta) {
-      that.clearTimers();
-      if (err) {
-        that.setData({ phase: 'failed', failReason: that.mapError(err) });
-        return;
-      }
-      const result = Object.assign({}, profile, {
-        source: 'image',
-        imagePath: draft.path,
-        imageName: draft.name,
-        recognizedBy: (meta && meta.isReal) ? 'ai' : 'mock',
+    // PDF/文档先提取文字，再统一走 parseResume（图片链路无需此步）
+    const runParse = function () {
+      parser.parseResume(draft, function (err, profile, meta) {
+        that.clearTimers();
+        if (err) {
+          that.setData({ phase: 'failed', failReason: that.mapError(err) });
+          return;
+        }
+        const result = Object.assign({}, profile, {
+          source: (meta && meta.source === 'text') ? 'file' : 'image',
+          imagePath: draft.kind === 'image' ? draft.path : '',
+          imageName: draft.name,
+          recognizedBy: (meta && meta.isReal) ? 'ai' : 'mock',
+          fileKind: draft.kind,
+        });
+        app.globalData.resumeProfile = result;
+        that.setData({ progress: 100, tip: '识别完成，正在整理结果…' });
+        setTimeout(function () {
+          wx.redirectTo({ url: '/pages/resume-profile/resume-profile' });
+        }, 320);
       });
-      app.globalData.resumeProfile = result;
-      that.setData({ progress: 100, tip: '识别完成，正在整理结果…' });
-      setTimeout(function () {
-        wx.redirectTo({ url: '/pages/resume-profile/resume-profile' });
-      }, 320);
-    });
+    };
+
+    if (isDoc) {
+      pdfText.extractText(
+        { path: draft.path, base64: draft.base64, mime: draft.mime, name: draft.name },
+        function (err, text) {
+          if (err) {
+            that.clearTimers();
+            that.setData({ phase: 'failed', failReason: that.mapError(err) });
+            return;
+          }
+          draft.text = text;
+          app.globalData.resumeDraft = draft;
+          runParse();
+        }
+      );
+    } else {
+      runParse();
+    }
   },
 
   onUnload: function () {
