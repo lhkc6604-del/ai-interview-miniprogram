@@ -12,6 +12,11 @@ App({
   },
 
   onLaunch: function () {
-    // 本地演示版：所有数据保存在用户设备，无需登录。
+    // 注入云端视觉识别器；未构建 npm 时自动降级为演示数据，不阻断流程。
+    try {
+      require('./utils/cloud-client.js').setup();
+    } catch (e) {
+      console.warn('[app] cloud recognizer not loaded:', e && e.message);
+    }
   },
 });
