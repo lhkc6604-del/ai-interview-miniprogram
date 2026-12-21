@@ -491,4 +491,4 @@ body {
 .child-item { position: relative; padding: 16px 18px; font-size: 13px; color: var(--ink); border-bottom: 1px solid var(--line); cursor: pointer; }
 .child-item.active { color: var(--green-deep); font-weight: 600; background: #f8fbf2; }
 .child-check { position: absolute; top: 50%; right: 18px; transform: translateY(-50%); width: 18px; height: 18px; border-radius: 50%; background: var(--green); color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; }
-.picker-sheet .sheet-btn { flex: none; margin: 12px 20px 0; }
+.picker-sheet .sheet-btn { flex: none; width: auto; margin: 12px 20px 0; }
