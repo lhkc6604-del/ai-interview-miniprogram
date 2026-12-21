@@ -18,7 +18,7 @@
     <view class="resume-icon">↑</view>
     <view class="resume-text">
       <text class="resume-title">{{resumeName ? '简历已上传' : '上传简历'}}</text>
-      <text class="resume-desc {{resumeName ? 'file' : ''}}">{{resumeName || '让题目更贴合你'}}</text>
+      <text class="resume-desc {{resumeName ? 'file' : ''}}">{{resumeName || '支持微信文件 / PDF / 截图'}}</text>
     </view>
     <text class="optional-tag">可选</text>
     <view class="resume-del" wx:if="{{resumeName}}" catchtap="clearResume">×</view>
