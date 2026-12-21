@@ -148,6 +148,61 @@
   color: #a9bd85;
   text-align: center;
 }
+/* 已保存简历卡（方案 A） */
+.saved-head {
+  display: flex;
+  align-items: center;
+  padding: 30rpx 0 20rpx;
+}
+.saved-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+.saved-badge {
+  font-size: 18rpx;
+  color: #2f3d2a;
+  background: #c3d98a;
+  padding: 4rpx 12rpx;
+  border-radius: 999rpx;
+  font-weight: 600;
+}
+.saved-meta {
+  margin-top: 8rpx;
+  font-size: 20rpx;
+  color: #a9bd85;
+}
+.saved-actions {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 0 0 24rpx;
+}
+.saved-btn {
+  flex: 1;
+  font-size: 26rpx;
+  font-weight: 600;
+  border-radius: 40rpx;
+  padding: 18rpx 0;
+  margin: 0;
+  line-height: 1.4;
+}
+.saved-btn::after { border: none; }
+.saved-btn.primary {
+  background: #c3d98a;
+  color: #2f3d2a;
+}
+.saved-btn.ghost {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+.saved-del {
+  flex: none;
+  font-size: 22rpx;
+  color: #e0a89a;
+  padding: 8rpx 4rpx;
+}
+
 .resume-note {
   margin: 16rpx 8rpx 0;
 }
