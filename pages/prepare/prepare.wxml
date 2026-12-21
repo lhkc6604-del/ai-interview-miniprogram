@@ -14,7 +14,30 @@
     <view class="main-arrow">›</view>
   </view>
 
-  <view class="resume-card">
+  <!-- 已保存简历卡：下次进入直接复用，无需二次上传 -->
+  <view class="resume-card" wx:if="{{hasSaved}}">
+    <view class="saved-head" bindtap="editSavedResume">
+      <view class="resume-icon">简</view>
+      <view class="resume-text">
+        <view class="saved-title-row">
+          <text class="resume-title">已保存简历</text>
+          <text class="saved-badge">已确认</text>
+        </view>
+        <text class="resume-desc file">{{resumeName}}</text>
+        <text class="saved-meta">{{savedMeta}} · 已识别 {{savedSections}} 个板块</text>
+      </view>
+      <view class="resume-arrow">›</view>
+    </view>
+    <view class="saved-actions">
+      <button class="saved-btn primary" bindtap="useSavedResume">使用上次简历</button>
+      <button class="saved-btn ghost" bindtap="chooseResume">重新上传</button>
+      <view class="saved-del" catchtap="clearResume">删除</view>
+    </view>
+    <view class="resume-privacy">简历仅用于本次练习，严格保护隐私</view>
+  </view>
+
+  <!-- 空状态：唯一上传入口 -->
+  <view class="resume-card" wx:else>
     <view class="resume-entry" bindtap="chooseResume">
       <view class="resume-icon">简</view>
       <view class="resume-text">
