@@ -127,7 +127,6 @@
 
   // ---------- 首页 ----------
   function renderHome() {
-    var stats = store.stats();
     if (state.view === 'prepare') { renderPrepare(); return; }
     if (state.view === 'setup') { renderSetup(); return; }
     var html = ''
@@ -144,7 +143,6 @@
       + '    <div class="entry-text"><span class="entry-title">实战面试</span><span class="entry-desc">结合简历与JD</span><span class="entry-desc">定制真实面试场景</span></div>'
       + '    <div class="entry-side"><img class="entry-icon" src="/mini-assets/icon-video.png" alt=""><span class="arrow-circle"><span class="arrow">›</span></span></div>'
       + '  </div>'
-      + '  <div class="home-stats"><span>已练习 ' + stats.count + ' 场</span><span class="stat-dot">·</span><span>最高 ' + stats.best + ' 分</span><span class="stat-dot">·</span><span>平均 ' + stats.average + ' 分</span></div>'
       + '</div>';
     $('page-home').innerHTML = html;
     $('cardSimulate').onclick = function () { state.view = 'prepare'; renderHome(); };
@@ -261,12 +259,6 @@
       + '  ' + (p.resumeName ? '<span class="resume-del" id="resumeDel">×</span>' : '')
       + ' </div>'
       + ' <input type="file" id="resumeInput" accept=".pdf,.doc,.docx,.txt" style="display:none">'
-      + ' <div class="resume-note"><span>简历解析与定制出题将在下一阶段接入，当前仅记录文件名。</span></div>'
-      + ' <div class="info-card"><div class="info-icon">✧</div><div class="info-content">'
-      + '  <span class="info-title">本场面试</span>'
-      + '  <span class="info-text">' + count + ' 道精选题目 · 约 ' + minutes + ' 分钟 · 对话式作答</span>'
-      + '  <span class="info-text">AI 追问 + 即时多维评分报告</span>'
-      + ' </div></div>'
       + ' <div class="bottom-bar"><button class="primary-btn" id="btnPrepareStart">开始模拟面试 →</button></div>'
       + ' <div class="prepare-back" id="prepareBack">‹ 返回首页</div>'
       + '</div>'
