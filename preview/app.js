@@ -190,7 +190,7 @@
     };
   }
 
-  // ---------- 面试 ----------
+  // ---------- 面试（对话式：主问题 → 动态追问 → 下一题）----------
   var ivTimer = null;
   function startInterview(positionId, difficultyId) {
     var position = bank.findPosition(positionId) || bank.POSITIONS[0];
@@ -205,10 +205,17 @@
       questions: questions,
       answers: [],
       index: 0,
+      phase: 'main',
+      messages: [],
+      msgSeq: 0,
       hintVisible: false,
       thinking: false,
+      finished: false,
       startAt: Date.now(),
     };
+
+    pushAI('你好，我是今天的 AI 面试官。我们采用对话式面试：我先提问，你作答后我会追问细节。请像真实面试一样，先给结论，再展开理由和案例。', 'greeting');
+    askMain(0);
 
     if (ivTimer) clearInterval(ivTimer);
     ivTimer = setInterval(function () {
@@ -220,73 +227,126 @@
     renderInterview();
   }
 
+  function ivNextId() {
+    state.iv.msgSeq += 1;
+    return 'imsg-' + state.iv.msgSeq;
+  }
+  function pushAI(text, kind, extra) {
+    var m = Object.assign({ id: ivNextId(), role: 'ai', text: text, kind: kind || 'message' }, extra || {});
+    state.iv.messages.push(m);
+  }
+  function pushUser(text) {
+    state.iv.messages.push({ id: ivNextId(), role: 'user', text: text, kind: 'answer' });
+  }
+  function askMain(index) {
+    var iv = state.iv;
+    var q = iv.questions[index];
+    iv.phase = 'main';
+    iv.hintVisible = false;
+    pushAI(q.text, 'question', { category: q.category, number: index + 1, hint: q.hint, showHint: true });
+  }
+
   function renderInterview() {
     var iv = state.iv;
     if (!iv) return;
-    var q = iv.questions[iv.index];
-    var progress = Math.round((iv.index + 1) / iv.questions.length * 100);
-    var isLast = iv.index === iv.questions.length - 1;
-    var hintHtml = iv.hintVisible ? '<div class="iv-hint">' + esc(q.hint) + '</div>' : '';
+    var pct = iv.index === 0 ? 8 : Math.round(iv.index / iv.questions.length * 100);
+
+    var msgs = iv.messages.map(function (m) {
+      if (m.role === 'user') {
+        return '<div class="chat-row user"><div class="chat-bubble user-b">' + esc(m.text) + '</div></div>';
+      }
+      var cat = m.category ? '<div class="chat-cat">' + esc(m.category) + '</div>' : '';
+      var hint = '';
+      if (m.showHint) {
+        hint = (iv.hintVisible ? '<div class="chat-hint"><b>AI 提示</b>' + esc(m.hint) + '</div>' : '')
+          + '<span class="chat-hint-toggle" id="ivHint">' + (iv.hintVisible ? '收起答题思路 ↑' : '查看答题思路 ↓') + '</span>';
+      }
+      var bubbleClass = 'ai-b' + (m.kind === 'greeting' ? ' soft' : '') + (m.kind === 'followup' ? ' follow' : '');
+      return '<div class="chat-row ai"><div class="chat-avatar">AI</div><div class="chat-col">' + cat
+        + '<div class="chat-bubble ' + bubbleClass + '">' + esc(m.text) + '</div>' + hint + '</div></div>';
+    }).join('');
+
+    var typing = iv.thinking ? '<div class="chat-row ai"><div class="chat-avatar">AI</div><div class="chat-typing"><i></i><i></i><i></i></div></div>' : '';
 
     $('page-interview').innerHTML = ''
-      + '<div class="iv">'
-      + ' <div class="iv-top"><span class="iv-label">' + esc(iv.positionName) + ' · ' + esc(iv.difficultyName) + '</span>'
-      + '   <span class="iv-timer" id="ivTimer">' + ai.formatDuration(Math.floor((Date.now() - iv.startAt) / 1000)) + '</span>'
-      + '   <span class="iv-exit" id="ivExit">退出</span></div>'
-      + ' <div class="progress-track"><div class="progress-fill" style="width:' + progress + '%"></div></div>'
-      + ' <span class="iv-category">' + esc(q.category) + '</span>'
-      + ' <div class="iv-qnum">第 ' + (iv.index + 1) + ' / ' + iv.questions.length + ' 题</div>'
-      + ' <div class="iv-question">' + esc(q.text) + '</div>'
-      + ' <span class="iv-hint-toggle" id="ivHint">' + (iv.hintVisible ? '收起答题思路 −' : '查看答题思路 ＋') + '</span>'
-      + hintHtml
-      + ' <textarea class="iv-textarea" id="ivAnswer" placeholder="在这里输入你的回答…">' + esc(iv.answers[iv.index] || '') + '</textarea>'
-      + ' <div class="iv-count" id="ivCount">' + (iv.answers[iv.index] || '').trim().length + ' 字</div>'
-      + ' <div class="iv-actions">'
-      + '   <button class="ghost-btn" id="ivSkip">跳过</button>'
-      + '   <button class="main-btn" id="ivSubmit">' + (isLast ? '提交并生成报告' : '提交并进入下一题') + '</button>'
-      + ' </div>'
-      + '</div>'
-      + '<div class="thinking-mask" id="thinkMask"><div class="think-spinner"></div>'
-      + ' <div class="think-text">AI 正在分析你的回答…</div><div class="think-sub">生成点评与评分中</div></div>';
+      + '<div class="chat-page">'
+      + ' <div class="chat-head"><div class="chat-avatar lg">AI</div><div class="chat-head-txt"><b>AI 面试官</b><span>' + esc(iv.positionName) + ' · ' + esc(iv.difficultyName) + '</span></div>'
+      + '   <span class="chat-timer" id="ivTimer">' + ai.formatDuration(Math.floor((Date.now() - iv.startAt) / 1000)) + '</span><span class="chat-exit" id="ivExit">结束</span></div>'
+      + ' <div class="chat-progress"><div class="chat-track"><div class="chat-fill" style="width:' + pct + '%"></div></div><span>第 ' + (iv.index + 1) + ' / ' + iv.questions.length + ' 题</span></div>'
+      + ' <div class="chat-list" id="chatList">' + msgs + typing + '</div>'
+      + ' <div class="chat-inputbar"><textarea class="chat-input" id="ivAnswer" placeholder="输入你的回答，像真实面试一样作答…" ' + (iv.thinking ? 'disabled' : '') + '></textarea>'
+      + '   <div class="chat-input-actions"><span class="chat-skip" id="ivSkip">跳过</span><span class="chat-send" id="ivSend">发送</span></div></div>'
+      + '</div>';
 
-    $('ivHint').onclick = function () { iv.hintVisible = !iv.hintVisible; renderInterview(); };
+    var list = $('chatList');
+    list.scrollTop = list.scrollHeight;
+
+    var hintToggle = $('ivHint');
+    if (hintToggle) hintToggle.onclick = function () { iv.hintVisible = !iv.hintVisible; renderInterview(); };
     $('ivExit').onclick = function () {
       showModal({
-        title: '退出面试', content: '确定要退出当前面试吗？本次作答将不会保存。',
+        title: '结束面试', content: '确定要结束吗？本次作答将不会保存。',
         buttons: [
           { text: '继续面试', primary: true },
-          { text: '确认退出', onClick: function () { if (ivTimer) clearInterval(ivTimer); navigate('home'); } },
+          { text: '确认结束', onClick: function () { if (ivTimer) clearInterval(ivTimer); navigate('home'); } },
         ],
       });
     };
-    var ta = $('ivAnswer');
-    ta.oninput = function () { $('ivCount').textContent = ta.value.trim().length + ' 字'; };
     $('ivSkip').onclick = function () { commitAnswer(true); };
-    $('ivSubmit').onclick = function () { commitAnswer(false); };
+    $('ivSend').onclick = function () { commitAnswer(false); };
+    var ta = $('ivAnswer');
+    ta.addEventListener('input', function () {
+      var send = $('ivSend');
+      send.style.opacity = ta.value.trim().length >= 5 ? '1' : '.5';
+    });
   }
 
   function commitAnswer(skipped) {
     var iv = state.iv;
-    if (!iv || iv.thinking) return;
+    if (!iv || iv.thinking || iv.finished) return;
     var answer = ($('ivAnswer') ? $('ivAnswer').value : '') || '';
     if (!skipped && answer.trim().length < 5) { toast('请先作答，至少写 5 个字'); return; }
-    iv.answers[iv.index] = answer;
-    iv.thinking = true;
-    $('thinkMask').classList.add('show');
 
+    pushUser(skipped ? '（跳过此题）' : answer);
+    var idx = iv.index;
+    if (iv.phase === 'main') {
+      iv.answers[idx] = skipped ? '' : answer.trim();
+    } else {
+      iv.answers[idx] = (iv.answers[idx] || '') + '\n' + (skipped ? '' : answer.trim());
+    }
+    iv.thinking = true;
+    renderInterview();
+
+    var phase = iv.phase;
     setTimeout(function () {
-      var next = iv.index + 1;
-      if (next >= iv.questions.length) { finishInterview(); return; }
-      iv.index = next;
-      iv.hintVisible = false;
-      iv.thinking = false;
-      renderInterview();
-    }, 750);
+      if (!state.iv || state.iv !== iv) return;
+      if (phase === 'main') {
+        var q = iv.questions[idx];
+        var followText = ai.generateFollowUp ? ai.generateFollowUp(q, answer, idx) : '能结合一个具体的例子再展开讲讲吗？';
+        iv.phase = 'followup';
+        pushAI(followText, 'followup', { category: '追问' });
+        iv.thinking = false;
+        renderInterview();
+      } else {
+        var next = iv.index + 1;
+        if (next >= iv.questions.length) { finishInterview(); return; }
+        iv.index = next;
+        askMain(next);
+        iv.thinking = false;
+        renderInterview();
+      }
+    }, 800);
   }
 
   function finishInterview() {
-    if (ivTimer) clearInterval(ivTimer);
     var iv = state.iv;
+    if (iv.finished) return;
+    iv.finished = true;
+    if (ivTimer) clearInterval(ivTimer);
+    pushAI('好的，我已经完成对你全部回答的记录。现在生成评估报告，请稍候…', 'closing');
+    iv.thinking = false;
+    renderInterview();
+
     var durationSec = Math.floor((Date.now() - iv.startAt) / 1000);
     var report = ai.generateReport({
       questions: iv.questions, answers: iv.answers,
@@ -304,7 +364,7 @@
     };
     store.add(record);
     window.__lastReport = record;
-    navigate('report', 'id=' + record.id);
+    setTimeout(function () { navigate('report', 'id=' + record.id); }, 900);
   }
 
   // ---------- 报告 ----------
