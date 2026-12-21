@@ -12,7 +12,11 @@
     selectedPosition: 'frontend',
     selectedDifficulty: 'basic',
     prepare: {
-      position: '',
+      activeGroup: 'tech',
+      selectedGroupId: '',
+      selectedChildId: '',
+      selectedPositionName: '',
+      selectedBank: '',
       difficulty: 'basic',
       resumeName: '',
       showPicker: false,
@@ -108,7 +112,7 @@
     var r = parseHash();
     var route = r.route;
     if (route === 'interview') {
-      startInterview(r.query.position, r.query.difficulty);
+      startInterview(r.query.position, r.query.difficulty, r.query.label);
     } else if (route === 'report') {
       var rec = store.get(r.query.id) || window.__lastReport;
       state.report = rec || null;
@@ -200,18 +204,22 @@
   // ---------- 准备页（方案 C：岗位主卡 + 简历可选横条）----------
   function renderPrepare() {
     var p = state.prepare;
-    var posName = p.position ? (bank.findPosition(p.position) || {}).name : '';
     var diff = bank.findDifficulty(p.difficulty);
     var count = diff ? diff.count : 5;
     var minutes = diff ? diff.minutes : 8;
 
-    var posHtml = bank.POSITIONS.map(function (item) {
-      var active = item.id === p.position ? ' active' : '';
-      var check = item.id === p.position ? '<span class="position-check">✓</span>' : '';
-      return '<div class="position-card' + active + '" data-id="' + item.id + '">'
-        + '<div class="position-icon" style="background:' + item.color + ';color:' + item.accent + '">' + esc(item.icon) + '</div>'
-        + '<span class="position-name">' + esc(item.name) + '</span>'
-        + '<span class="position-desc">' + esc(item.desc) + '</span>' + check + '</div>';
+    var activeGroup = bank.findGroup(p.activeGroup) || bank.POSITION_GROUPS[0];
+    var groupHtml = bank.POSITION_GROUPS.map(function (g) {
+      var active = g.id === p.activeGroup ? ' active' : '';
+      var badge = g.id === p.selectedGroupId ? '<span class="group-badge">1</span>' : '';
+      return '<div class="group-item' + active + '" data-id="' + g.id + '">'
+        + '<span class="group-name">' + esc(g.name) + '</span>' + badge + '</div>';
+    }).join('');
+    var childHtml = activeGroup.children.map(function (c) {
+      var active = (c.id === p.selectedChildId && p.activeGroup === p.selectedGroupId) ? ' active' : '';
+      var check = active ? '<span class="child-check">✓</span>' : '';
+      return '<div class="child-item' + active + '" data-id="' + c.id + '">'
+        + '<span class="child-name">' + esc(c.name) + '</span>' + check + '</div>';
     }).join('');
     var diffHtml = bank.DIFFICULTIES.map(function (d) {
       var active = d.id === p.difficulty ? ' active' : '';
@@ -223,11 +231,16 @@
     var sheetHtml = p.showPicker ? ''
       + '<div class="picker-mask" id="pickerMask">'
       + ' <div class="picker-sheet" id="pickerSheet">'
-      + '  <div class="picker-head"><span class="picker-title">选择岗位</span><span class="picker-close" id="pickerClose">✕</span></div>'
-      + '  <div class="section-label">面试岗位 · 必选</div>'
-      + '  <div class="position-grid">' + posHtml + '</div>'
-      + '  <div class="section-label">面试难度</div>'
-      + '  <div class="difficulty-row">' + diffHtml + '</div>'
+      + '  <div class="picker-head"><span class="picker-title">选择面试岗位</span><span class="picker-close" id="pickerClose">✕</span></div>'
+      + '  <div class="picked-row"><span class="picked-label">已选岗位（' + (p.selectedPositionName ? '1' : '0') + '/1）</span>'
+      + '   ' + (p.selectedPositionName ? '<span class="picked-tag"><span>' + esc(p.selectedPositionName) + '</span><span class="picked-x" id="pickedX">×</span></span>' : '')
+      + '  </div>'
+      + '  <div class="two-col">'
+      + '   <div class="group-col">' + groupHtml + '</div>'
+      + '   <div class="child-col">' + childHtml + '</div>'
+      + '  </div>'
+      + '  <div class="difficulty-area"><div class="difficulty-label">面试难度</div>'
+      + '   <div class="difficulty-row">' + diffHtml + '</div></div>'
       + '  <button class="sheet-btn" id="sheetConfirm">确定 · ' + count + ' 题 / 约 ' + minutes + ' 分钟</button>'
       + ' </div></div>' : '';
 
@@ -238,7 +251,7 @@
       + ' <div class="main-card" id="mainCard">'
       + '  <div class="main-icon">◎</div>'
       + '  <div class="main-text"><span class="main-title">选择岗位</span><span class="main-desc">必选 · 决定出题方向</span>'
-      + '   <span class="main-value' + (posName ? ' chosen' : '') + '">' + (posName ? esc(posName) : '前端 / 产品 / 数据 / 运营') + '</span></div>'
+      + '   <span class="main-value' + (p.selectedPositionName ? ' chosen' : '') + '">' + (p.selectedPositionName ? esc(p.selectedPositionName) : '技术研发 / 产品设计 / 数据智能 / 市场运营') + '</span></div>'
       + '  <span class="main-arrow">›</span></div>'
       + ' <div class="resume-card" id="resumeCard">'
       + '  <div class="resume-icon">↑</div>'
@@ -259,7 +272,10 @@
       + '</div>'
       + sheetHtml;
 
-    $('mainCard').onclick = function () { p.showPicker = true; renderPrepare(); };
+    $('mainCard').onclick = function () {
+      p.activeGroup = p.selectedGroupId || p.activeGroup;
+      p.showPicker = true; renderPrepare();
+    };
     $('resumeCard').onclick = function () { $('resumeInput').click(); };
     $('resumeInput').onchange = function (e) {
       var f = e.target.files && e.target.files[0];
@@ -268,37 +284,53 @@
     if ($('resumeDel')) $('resumeDel').onclick = function (e) { e.stopPropagation(); p.resumeName = ''; renderPrepare(); };
     $('prepareBack').onclick = function () { state.view = 'home'; renderHome(); };
     $('btnPrepareStart').onclick = function () {
-      if (!p.position) { p.showPicker = true; renderPrepare(); toast('请先选择岗位'); return; }
-      state.selectedPosition = p.position;
+      if (!p.selectedBank) { p.showPicker = true; renderPrepare(); toast('请先选择岗位'); return; }
+      state.selectedPosition = p.selectedBank;
       state.selectedDifficulty = p.difficulty;
-      navigate('interview', 'position=' + p.position + '&difficulty=' + p.difficulty);
+      navigate('interview', 'position=' + p.selectedBank + '&difficulty=' + p.difficulty + '&label=' + encodeURIComponent(p.selectedPositionName));
     };
 
     if (p.showPicker) {
       $('pickerClose').onclick = function () { p.showPicker = false; renderPrepare(); };
       $('pickerMask').onclick = function (e) { if (e.target === $('pickerMask')) { p.showPicker = false; renderPrepare(); } };
       $('pickerSheet').onclick = function (e) { e.stopPropagation(); };
-      document.querySelectorAll('.picker-sheet .position-card').forEach(function (el) {
-        el.onclick = function () { p.position = el.dataset.id; renderPrepare(); };
+      document.querySelectorAll('.group-col .group-item').forEach(function (el) {
+        el.onclick = function () { p.activeGroup = el.dataset.id; renderPrepare(); };
       });
-      document.querySelectorAll('.picker-sheet .difficulty-item').forEach(function (el) {
+      document.querySelectorAll('.child-col .child-item').forEach(function (el) {
+        el.onclick = function () {
+          var child = bank.findChild(p.activeGroup, el.dataset.id);
+          if (!child) return;
+          p.selectedGroupId = p.activeGroup;
+          p.selectedChildId = child.id;
+          p.selectedPositionName = child.name;
+          p.selectedBank = child.bank;
+          renderPrepare();
+        };
+      });
+      document.querySelectorAll('.difficulty-item').forEach(function (el) {
         el.onclick = function () { p.difficulty = el.dataset.id; renderPrepare(); };
       });
+      if ($('pickedX')) $('pickedX').onclick = function () {
+        p.selectedGroupId = ''; p.selectedChildId = ''; p.selectedPositionName = ''; p.selectedBank = '';
+        renderPrepare();
+      };
       $('sheetConfirm').onclick = function () { p.showPicker = false; renderPrepare(); };
     }
   }
 
   // ---------- 面试（对话式：主问题 → 动态追问 → 下一题）----------
   var ivTimer = null;
-  function startInterview(positionId, difficultyId) {
+  function startInterview(positionId, difficultyId, label) {
     var position = bank.findPosition(positionId) || bank.POSITIONS[0];
     var difficulty = bank.findDifficulty(difficultyId) || bank.DIFFICULTIES[0];
     var questions = bank.getQuestions(position.id, difficulty.id);
+    var displayName = label ? decodeURIComponent(label) : position.name;
 
     state.iv = {
       positionId: position.id,
       difficultyId: difficulty.id,
-      positionName: position.name,
+      positionName: displayName,
       difficultyName: difficulty.name,
       questions: questions,
       answers: [],
