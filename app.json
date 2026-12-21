@@ -6,6 +6,8 @@
     "pages/resume-recognizing/resume-recognizing",
     "pages/resume-profile/resume-profile",
     "pages/resume-section-edit/resume-section-edit",
+    "pages/practice-prepare/practice-prepare",
+    "pages/practice-interview/practice-interview",
     "pages/interview/interview",
     "pages/report/report",
     "pages/history/history",
