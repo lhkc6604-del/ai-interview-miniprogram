@@ -599,6 +599,7 @@
       + ' </div>'
       + ' <div class="menu-card">'
       + '   <div class="menu-row" data-menu="history"><span>面试记录</span><span class="chev">›</span></div>'
+      + '   <div class="menu-row" data-menu="admin"><span>岗位管理后台</span><span class="chev">↗</span></div>'
       + '   <div class="menu-row" data-menu="clear"><span>清除本地记录</span><span class="chev">›</span></div>'
       + '   <div class="menu-row" data-menu="about"><span>关于</span><span class="chev">›</span></div>'
       + ' </div>'
@@ -608,6 +609,7 @@
       el.onclick = function () {
         var m = el.dataset.menu;
         if (m === 'history') navigate('history');
+        else if (m === 'admin') window.open('/admin.html', '_blank');
         else if (m === 'clear') {
           showModal({
             title: '清除记录', content: '将删除本机保存的全部面试记录，删除后无法恢复。',
