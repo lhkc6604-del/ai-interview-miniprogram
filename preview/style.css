@@ -519,3 +519,51 @@ body {
 .rc-ghost { flex: 1; background: #fff; color: var(--green-deep); border: 1px solid var(--line); }
 .rc-danger { flex: 1; background: #fff; color: #c0392b; border: 1px solid #f0d5d0; }
 .rc-primary { flex: 1.4; background: var(--green); color: #fff; border: none; }
+
+/* ============ 简历识别中过渡页 ============ */
+.rr-page { position: relative; min-height: 100%; background: var(--green-deep); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px 28px 44px; box-sizing: border-box; overflow: hidden; }
+.rr-glow { position: absolute; width: 340px; height: 340px; border-radius: 50%; background: radial-gradient(circle, rgba(195,217,138,.16) 0%, rgba(195,217,138,0) 68%); top: 50%; left: 50%; transform: translate(-50%,-50%); }
+.rr-stage { position: relative; z-index: 1; width: 180px; height: 230px; display: flex; align-items: center; justify-content: center; margin-bottom: 32px; }
+.rr-card { position: relative; width: 170px; height: 220px; background: #fff; border-radius: 10px; padding: 32px 20px; box-sizing: border-box; overflow: hidden; box-shadow: 0 12px 30px rgba(0,0,0,.22); }
+.rr-line { display: block; height: 8px; border-radius: 4px; background: #dfe5d6; margin-bottom: 13px; }
+.rr-line.short { width: 46%; } .rr-line.mid { width: 68%; } .rr-line.long { width: 100%; }
+.rr-scan { position: absolute; left: 0; right: 0; height: 2px; background: var(--green); box-shadow: 0 0 10px 2px rgba(107,142,35,.65); animation: rrScan 1.8s ease-in-out infinite; z-index: 2; }
+@keyframes rrScan { 0% { top: 6%; } 50% { top: 93%; } 100% { top: 6%; } }
+.rr-fail { width: 90px; height: 90px; border-radius: 50%; background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.35); color: #fff; font-size: 44px; font-weight: 300; display: flex; align-items: center; justify-content: center; }
+.rr-title { position: relative; z-index: 1; font-size: 20px; font-weight: 600; color: #fff; letter-spacing: 1px; }
+.rr-tip { position: relative; z-index: 1; margin-top: 9px; font-size: 13px; color: #b9c4a8; text-align: center; line-height: 1.6; }
+.rr-progress { position: relative; z-index: 1; width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 28px; }
+.rr-track { flex: 1; height: 5px; background: rgba(255,255,255,.16); border-radius: 5px; overflow: hidden; }
+.rr-fill { height: 100%; background: #c3d98a; border-radius: 5px; transition: width .2s linear; }
+.rr-percent { width: 42px; text-align: right; font-size: 12px; color: #c3d98a; }
+.rr-actions { position: relative; z-index: 1; width: 100%; display: flex; gap: 10px; margin-top: 28px; }
+.rr-btn { flex: 1; height: 44px; border-radius: 12px; font-size: 14px; font-weight: 600; padding: 0; }
+.rr-btn.ghost { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.32); }
+.rr-btn.primary { background: #c3d98a; color: var(--green-deep); border: none; }
+.rr-footnote { position: absolute; bottom: 18px; font-size: 11px; color: rgba(255,255,255,.45); }
+
+/* ============ 结构化简历资料页 ============ */
+.rp-page { min-height: 100%; background: var(--bg); padding: 16px 20px 96px; box-sizing: border-box; }
+.rp-top { position: relative; height: 150px; background: var(--green-deep); border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(37,50,28,.16); }
+.rp-image { width: 100%; height: 100%; object-fit: contain; }
+.rp-doc { width: 56px; height: 56px; border-radius: 14px; background: rgba(255,255,255,.14); color: #c3d98a; font-size: 26px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.rp-badge { position: absolute; top: 11px; right: 11px; background: #c3d98a; color: var(--green-deep); font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
+.rp-tip { display: flex; align-items: center; margin-top: 11px; background: #eef2e4; border-radius: 10px; padding: 9px 11px; font-size: 12px; color: var(--green-deep); line-height: 1.5; }
+.rp-tip i { display: block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); margin-right: 8px; flex: none; }
+.rp-group { margin-top: 18px; }
+.rp-title { font-size: 14px; font-weight: 600; color: var(--green-deep); padding-left: 8px; border-left: 3px solid var(--green); margin-bottom: 10px; }
+.rp-group-tip { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 5px; }
+.rp-row { display: flex; gap: 10px; }
+.rp-field { flex: 1; min-width: 0; margin-bottom: 10px; }
+.rp-field label { display: block; font-size: 12px; color: #6a7358; margin-bottom: 5px; }
+.rp-input { width: 100%; height: 42px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; box-sizing: border-box; font-size: 13px; color: var(--ink); outline: none; }
+.rp-area { width: 100%; min-height: 70px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; box-sizing: border-box; font-size: 13px; color: var(--ink); line-height: 1.6; resize: vertical; }
+.rp-skills { display: flex; flex-wrap: wrap; }
+.rp-skill { padding: 8px 14px; margin: 0 8px 8px 0; background: #fff; border: 1px solid var(--line); border-radius: 20px; font-size: 12px; color: #6a7358; cursor: pointer; }
+.rp-skill.active { background: var(--green-deep); border-color: var(--green-deep); color: #fff; }
+.rp-notice { margin-top: 10px; font-size: 11px; color: var(--muted); line-height: 1.6; }
+.rp-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 12px 20px 16px; background: linear-gradient(to top, var(--bg) 70%, transparent); }
+.rp-btn { flex: 1; height: 44px; border-radius: 11px; font-size: 13px; font-weight: 600; padding: 0; }
+.rp-btn.ghost { background: #fff; color: var(--green-deep); border: 1px solid var(--line); }
+.rp-btn.danger { background: #fff; color: #c0392b; border: 1px solid #f0d5d0; }
+.rp-btn.primary { flex: 1.4; background: var(--green); color: #fff; border: none; }
