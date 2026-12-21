@@ -14,6 +14,7 @@ Page({
     questionCount: 5,
     minutes: 8,
     resumeName: '',
+    resumeKind: '',
     showPicker: false,
   },
 
@@ -73,17 +74,8 @@ Page({
     });
   },
 
-  selectDifficulty: function (event) {
-    const id = event.currentTarget.dataset.id;
-    const difficulty = bank.findDifficulty(id);
-    this.setData({
-      selectedDifficulty: id,
-      questionCount: difficulty ? difficulty.count : 5,
-      minutes: difficulty ? difficulty.minutes : 8,
-    });
-  },
-
-  chooseResume: function () {
+  // 微信聊天文件（PDF / Word / TXT 等）
+  chooseResumeFile: function () {
     const that = this;
     wx.chooseMessageFile({
       count: 1,
@@ -91,7 +83,7 @@ Page({
       success: function (res) {
         const file = res.tempFiles && res.tempFiles[0];
         if (!file) return;
-        that.setData({ resumeName: file.name });
+        that.setData({ resumeName: file.name, resumeKind: 'file' });
         wx.showToast({ title: '简历已选择', icon: 'success' });
       },
       fail: function (err) {
@@ -101,8 +93,28 @@ Page({
     });
   },
 
+  // 相册截图 / 拍照
+  chooseResumeImage: function () {
+    const that = this;
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      success: function (res) {
+        const file = res.tempFiles && res.tempFiles[0];
+        if (!file) return;
+        that.setData({ resumeName: '简历截图_' + Date.now() + '.png', resumeKind: 'image' });
+        wx.showToast({ title: '截图已选择', icon: 'success' });
+      },
+      fail: function (err) {
+        if (err && err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
+        wx.showToast({ title: '选择失败，请重试', icon: 'none' });
+      },
+    });
+  },
+
   clearResume: function () {
-    this.setData({ resumeName: '' });
+    this.setData({ resumeName: '', resumeKind: '' });
   },
 
   startInterview: function () {
