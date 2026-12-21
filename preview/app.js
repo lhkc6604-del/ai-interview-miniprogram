@@ -8,6 +8,7 @@
   var parser = window.AppData.resumeParser;
   var practical = window.AppData.practicalEngine;
   var resumeStore = window.AppData.resumeStore;
+  var pdfText = window.AppData.pdfText;
 
   // ---------- 云端视觉识别（真实读取简历图片）----------
   // publicConfig 来自已激活的云服务环境；endpoint/publishableKey 可放前端。
@@ -29,6 +30,12 @@
       parser.setRecognizer(function (source, cb) {
         recognizeWithVision(source, cb);
       });
+      // 注入文本识别器：PDF 提取文字后交给文本模型结构化，输出与图片链路同格式。
+      parser.setTextRecognizer(function (text, cb) {
+        recognizeWithText(text, cb);
+      });
+      // 注入 PDF 文字提取器（pdf.js）
+      if (pdfText) pdfText.setExtractor(function (source, cb) { extractPdfText(source, cb); });
       // 注入实战面试 chat：同一云端客户端，文本模型出题/追问/评分。
       practical.setChat(function (messages, cb) {
         chatWithCloud(messages, cb);
@@ -74,6 +81,70 @@
         cb(e);
       }
     })();
+  }
+
+  // 文本识别：PDF 提取出的文字 → 文本模型结构化为同格式 profile
+  function recognizeWithText(text, cb) {
+    if (!cloudReady || !cloud) { cb(new Error('云服务未就绪')); return; }
+    var out = '';
+    (async function () {
+      try {
+        for await (var chunk of cloud.llm.chat.completions.create({
+          model: VISION_MODEL,
+          messages: [
+            { role: 'system', content: parser.RESUME_TEXT_SYSTEM_PROMPT },
+            { role: 'user', content: parser.RESUME_TEXT_USER_PREFIX + text },
+          ],
+          stream: true,
+        })) {
+          var delta = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
+          if (delta && delta.content) out += delta.content;
+        }
+        cb(null, out);
+      } catch (e) {
+        cb(e);
+      }
+    })();
+  }
+
+  // PDF 文字提取（pdf.js）：source.data = ArrayBuffer / base64 / url
+  function extractPdfText(source, cb) {
+    var pdfjs = window.pdfjsLib;
+    if (!pdfjs) { cb(new Error('文档解析组件未加载')); return; }
+    if (pdfjs.GlobalWorkerOptions) {
+      pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.worker.min.js';
+    }
+    var dataPromise;
+    if (source.arrayBuffer) {
+      dataPromise = Promise.resolve(source.arrayBuffer);
+    } else if (source.base64) {
+      var bin = atob(source.base64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      dataPromise = Promise.resolve(bytes);
+    } else if (source.url) {
+      dataPromise = fetch(source.url).then(function (r) { return r.arrayBuffer(); });
+    } else {
+      cb(new Error('文档数据不可用'));
+      return;
+    }
+    dataPromise.then(function (data) {
+      return pdfjs.getDocument({ data: new Uint8Array(data), useSystemFonts: true, disableFontFace: true }).promise;
+    }).then(function (pdf) {
+      var jobs = [];
+      for (var p = 1; p <= Math.min(pdf.numPages, 10); p++) {
+        jobs.push(pdf.getPage(p).then(function (page) {
+          return page.getTextContent().then(function (tc) {
+            return tc.items.map(function (it) { return it.str; }).join(' ');
+          });
+        }));
+      }
+      return Promise.all(jobs).then(function (arr) { return arr.join('\n'); });
+    }).then(function (text) {
+      cb(null, text);
+    }).catch(function (e) {
+      cb(e);
+    });
   }
 
   // 通用文本对话：实战面试出题/追问/评分复用云端客户端。
@@ -439,7 +510,7 @@
       };
       state.resumeDraft = draft;
       if (isImg) {
-        // 真实识别需要 base64；读文件后再进入识别页
+        // 图片：base64 交给视觉模型
         var reader = new FileReader();
         reader.onload = function () {
           draft.base64 = String(reader.result || '').split(',')[1] || '';
@@ -450,7 +521,16 @@
         };
         reader.readAsDataURL(f);
       } else {
-        state.view = 'resumeConfirm'; renderHome();
+        // PDF/文档：读成 ArrayBuffer，统一进同一识别页（提取文字链路）
+        var r2 = new FileReader();
+        r2.onload = function () {
+          draft.arrayBuffer = r2.result;
+          state.view = 'resumeRecognizing'; renderHome(); startResumeRecognize();
+        };
+        r2.onerror = function () {
+          state.view = 'resumeRecognizing'; renderHome(); startResumeRecognize();
+        };
+        r2.readAsArrayBuffer(f);
       }
       e.target.value = '';
     };
@@ -596,14 +676,21 @@
 
   function startResumeRecognize() {
     var token = ++state.recognizeToken;
+    var draft = state.resumeDraft;
+    var isDoc = draft && draft.kind === 'file' && !draft.text;
     state.recognizeProgress = 8;
-    state.recognizeTip = '正在读取简历截图…';
-    var tips = [
+    var tips = isDoc ? [
+      '正在读取简历文档…',
+      '正在提取文档中的文字…',
+      '正在整理姓名与联系方式…',
+      '正在归纳教育与技能信息…',
+    ] : [
       '正在读取简历截图…',
       '正在提取姓名与联系方式…',
       '正在整理教育与工作经历…',
       '正在归纳技能标签…',
     ];
+    state.recognizeTip = tips[0];
     var tipIndex = 0;
     stopRecognizeTimers();
 
@@ -619,25 +706,48 @@
       updateRecognizeVisual();
     }, 460);
 
-    var draft = state.resumeDraft;
-    parser.parseResume(draft, function (err, profile, meta) {
-      stopRecognizeTimers();
-      if (token !== state.recognizeToken) return;
-      if (err) { state.recognizeError = err.message || '识别失败'; renderResumeRecognizing(true); return; }
-      state.resumeProfile = Object.assign({}, profile, {
-        source: 'image',
-        imagePath: draft.url || '',
-        imageName: draft.name || '',
-        recognizedBy: (meta && meta.isReal) ? 'ai' : 'mock',
-      });
-      state.recognizeProgress = 100;
-      state.recognizeTip = (meta && meta.isReal) ? '识别完成，正在整理结果…' : '识别完成（演示数据）';
-      updateRecognizeVisual();
-      setTimeout(function () {
+    var runParse = function () {
+      parser.parseResume(draft, function (err, profile, meta) {
+        stopRecognizeTimers();
         if (token !== state.recognizeToken) return;
-        state.view = 'resumeProfile'; renderHome();
-      }, 320);
-    });
+        if (err) { state.recognizeError = err.message || '识别失败'; renderResumeRecognizing(true); return; }
+        var isText = meta && meta.source === 'text';
+        state.resumeProfile = Object.assign({}, profile, {
+          source: isText ? 'file' : 'image',
+          imagePath: isText ? '' : (draft.url || ''),
+          imageName: draft.name || '',
+          recognizedBy: (meta && meta.isReal) ? 'ai' : 'mock',
+          fileKind: draft.kind,
+        });
+        state.recognizeProgress = 100;
+        state.recognizeTip = (meta && meta.isReal) ? '识别完成，正在整理结果…' : '识别完成（演示数据）';
+        updateRecognizeVisual();
+        setTimeout(function () {
+          if (token !== state.recognizeToken) return;
+          state.view = 'resumeProfile'; renderHome();
+        }, 320);
+      });
+    };
+
+    // PDF/文档：先提取文字，再走同一解析链路（输出格式完全一致）
+    if (isDoc && pdfText && pdfText.hasExtractor()) {
+      pdfText.extractText(
+        { arrayBuffer: draft.arrayBuffer, base64: draft.base64, url: draft.url, name: draft.name },
+        function (err, text) {
+          if (token !== state.recognizeToken) return;
+          if (err) {
+            stopRecognizeTimers();
+            state.recognizeError = err.message || '文字提取失败';
+            renderResumeRecognizing(true);
+            return;
+          }
+          draft.text = text;
+          runParse();
+        }
+      );
+    } else {
+      runParse();
+    }
   }
 
   function renderResumeRecognizing(failed) {
