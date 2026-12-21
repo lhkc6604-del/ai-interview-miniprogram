@@ -1,0 +1,42 @@
+<view class="confirm-page" wx:if="{{draft}}">
+  <view class="preview-area" bindtap="previewResume">
+    <image wx:if="{{isImage && draft.path}}" class="preview-image" src="{{draft.path}}" mode="aspectFit"></image>
+    <view wx:else class="preview-doc">
+      <view class="doc-icon">{{isImage ? '图' : '文'}}</view>
+      <text class="doc-name">{{draft.name}}</text>
+      <text class="doc-hint">点击查看完整内容</text>
+    </view>
+    <view class="preview-badge">{{isImage ? '截图' : '文档'}}</view>
+  </view>
+
+  <view class="section">
+    <view class="section-label">简历名称</view>
+    <input class="text-input" value="{{displayName}}" bindinput="onDisplayNameInput" placeholder="给这份简历起个名字" maxlength="40" />
+  </view>
+
+  <view class="section">
+    <view class="section-label">备注</view>
+    <textarea class="text-area" value="{{remark}}" bindinput="onRemarkInput" placeholder="补充说明，比如目标岗位、重点经历（选填）" maxlength="200" auto-height></textarea>
+  </view>
+
+  <view class="section">
+    <view class="section-label">标签 <text class="label-tip">可多选</text></view>
+    <view class="tag-list">
+      <view
+        class="tag-item {{tags.indexOf(item) >= 0 ? 'active' : ''}}"
+        wx:for="{{tagOptions}}"
+        wx:key="*this"
+        data-tag="{{item}}"
+        bindtap="toggleTag"
+      >{{item}}</view>
+    </view>
+  </view>
+
+  <view class="notice">当前仅在本机保存，用于练习；简历正文解析将在后续版本接入。</view>
+
+  <view class="bottom-bar">
+    <button class="btn-ghost" bindtap="reUpload">重新上传</button>
+    <button class="btn-danger" bindtap="removeResume">删除</button>
+    <button class="btn-primary" bindtap="confirmUse">确认使用</button>
+  </view>
+</view>
