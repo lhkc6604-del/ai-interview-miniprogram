@@ -19,7 +19,7 @@
       <view class="resume-icon">简</view>
       <view class="resume-text">
         <text class="resume-title">上传简历</text>
-        <text class="resume-desc {{resumeName ? 'file' : ''}}">{{resumeName || '从微信聊天选择 · 图片或文档'}}</text>
+        <text class="resume-desc {{resumeName ? 'file' : ''}}">{{resumeName || '可直接在微信聊天里选中简历 PDF 或截图上传'}}</text>
       </view>
       <view class="resume-del" wx:if="{{resumeName}}" catchtap="clearResume">×</view>
       <view class="resume-arrow">›</view>
