@@ -22,11 +22,11 @@
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "首页"
+        "text": "面试"
       },
       {
         "pagePath": "pages/history/history",
-        "text": "面试记录"
+        "text": "记录"
       },
       {
         "pagePath": "pages/profile/profile",
