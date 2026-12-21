@@ -5,6 +5,7 @@ Page({
   data: {
     sectionKey: '',
     title: '',
+    isNew: false,         // 新增自定义大项模式
     // real 模式：真实大项，编辑标题 + items 多条描述
     editType: 'legacy',
     secIndex: -1,
@@ -26,18 +27,20 @@ Page({
     }
 
     if (section.type === 'real') {
-      // 真实大项：标题 + 一个大文本框（所有描述每行一条）
+      // 真实大项 / 新增大项：标题 + 一个大文本框（所有描述每行一条）
+      const isNew = key === 'new';
       const itemsText = (section.items || []).join('\n');
       this.setData({
         sectionKey: key,
-        title: section.title,
+        title: isNew ? '新增自定义大项' : section.title,
+        isNew: isNew,
         editType: 'real',
         secIndex: section.index,
-        secTitle: section.title,
+        secTitle: isNew ? '' : section.title,
         itemsText: itemsText,
         dirty: false,
       });
-      wx.setNavigationBarTitle({ title: section.title });
+      wx.setNavigationBarTitle({ title: isNew ? '新增自定义大项' : section.title });
     } else {
       // 旧固定字段板块
       const that = this;
@@ -117,15 +120,24 @@ Page({
   saveSection: function () {
     const profile = Object.assign({}, app.globalData.resumeProfile || {});
     if (this.data.editType === 'real') {
-      const idx = this.data.secIndex;
       if (!Array.isArray(profile.sections)) profile.sections = [];
       const title = (this.data.secTitle || '').trim() || '未命名板块';
       const items = String(this.data.itemsText || '')
         .split(/\r?\n/)
         .map(function (v) { return v.trim(); })
         .filter(Boolean);
-      profile.sections[idx] = { title: title, items: items };
-      // 同步兼容字段：若第一个板块疑似基础信息，尝试回填 name
+      if (this.data.isNew) {
+        // 新增：超过上限则阻断
+        if (parser.countCustomSections(profile) >= parser.MAX_CUSTOM_SECTIONS) {
+          wx.showToast({ title: '最多新增 ' + parser.MAX_CUSTOM_SECTIONS + ' 个大项', icon: 'none' });
+          return;
+        }
+        profile.sections.push({ title: title, items: items, custom: true });
+      } else {
+        const idx = this.data.secIndex;
+        const prevCustom = !!(profile.sections[idx] && profile.sections[idx].custom);
+        profile.sections[idx] = { title: title, items: items, custom: prevCustom };
+      }
       app.globalData.resumeProfile = profile;
     } else {
       this.data.fields.forEach(function (f) { profile[f.key] = f.value; });
