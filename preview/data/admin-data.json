@@ -1,0 +1,546 @@
+{
+  "users": [
+    {
+      "id": "u_1001",
+      "name": "张伟",
+      "avatar": "张",
+      "phone": "138****6621",
+      "openid": "oXa7c...e91",
+      "joinDate": "2026-11-12",
+      "resumeStatus": "已上传",
+      "interviewCount": 12,
+      "memberLevel": "专业版",
+      "status": "正常"
+    },
+    {
+      "id": "u_1002",
+      "name": "李娜",
+      "avatar": "李",
+      "phone": "139****4038",
+      "openid": "oXb2d...33f",
+      "joinDate": "2026-11-20",
+      "resumeStatus": "已上传",
+      "interviewCount": 8,
+      "memberLevel": "免费版",
+      "status": "正常"
+    },
+    {
+      "id": "u_1003",
+      "name": "王强",
+      "avatar": "王",
+      "phone": "137****1190",
+      "openid": "oXc9e...7a2",
+      "joinDate": "2026-12-01",
+      "resumeStatus": "未上传",
+      "interviewCount": 3,
+      "memberLevel": "基础版",
+      "status": "正常"
+    },
+    {
+      "id": "u_1004",
+      "name": "陈静",
+      "avatar": "陈",
+      "phone": "136****7754",
+      "openid": "oXd1f...88c",
+      "joinDate": "2026-12-05",
+      "resumeStatus": "已上传",
+      "interviewCount": 21,
+      "memberLevel": "专业版",
+      "status": "正常"
+    },
+    {
+      "id": "u_1005",
+      "name": "刘洋",
+      "avatar": "刘",
+      "phone": "135****2287",
+      "openid": "oXe4a...19b",
+      "joinDate": "2026-12-11",
+      "resumeStatus": "已上传",
+      "interviewCount": 5,
+      "memberLevel": "免费版",
+      "status": "已禁用"
+    },
+    {
+      "id": "u_1006",
+      "name": "赵敏",
+      "avatar": "赵",
+      "phone": "188****5632",
+      "openid": "oXf6b...2d0",
+      "joinDate": "2026-12-15",
+      "resumeStatus": "未上传",
+      "interviewCount": 1,
+      "memberLevel": "免费版",
+      "status": "正常"
+    }
+  ],
+  "interviews": [
+    {
+      "id": "iv_9001",
+      "userId": "u_1004",
+      "userName": "陈静",
+      "position": "前端开发工程师",
+      "type": "实战面试",
+      "score": 88,
+      "date": "2026-12-21 14:32",
+      "durationSec": 486,
+      "status": "已完成"
+    },
+    {
+      "id": "iv_9002",
+      "userId": "u_1001",
+      "userName": "张伟",
+      "position": "产品经理",
+      "type": "模拟面试",
+      "score": 76,
+      "date": "2026-12-21 11:08",
+      "durationSec": 402,
+      "status": "已完成"
+    },
+    {
+      "id": "iv_9003",
+      "userId": "u_1002",
+      "userName": "李娜",
+      "position": "数据分析师",
+      "type": "实战面试",
+      "score": 92,
+      "date": "2026-12-20 16:45",
+      "durationSec": 531,
+      "status": "已完成"
+    },
+    {
+      "id": "iv_9004",
+      "userId": "u_1003",
+      "userName": "王强",
+      "position": "运营策划",
+      "type": "模拟面试",
+      "score": 64,
+      "date": "2026-12-20 09:23",
+      "durationSec": 288,
+      "status": "已完成"
+    },
+    {
+      "id": "iv_9005",
+      "userId": "u_1004",
+      "userName": "陈静",
+      "position": "前端开发工程师",
+      "type": "语音面试",
+      "score": 81,
+      "date": "2026-12-19 20:10",
+      "durationSec": 366,
+      "status": "已完成"
+    },
+    {
+      "id": "iv_9006",
+      "userId": "u_1006",
+      "userName": "赵敏",
+      "position": "产品经理",
+      "type": "模拟面试",
+      "score": 0,
+      "date": "2026-12-21 15:02",
+      "durationSec": 45,
+      "status": "进行中"
+    }
+  ],
+  "plans": [
+    {
+      "id": "p_free",
+      "name": "免费版",
+      "price": 0,
+      "durationDays": 0,
+      "interviewQuota": 3,
+      "features": "每日 3 次模拟面试、基础报告",
+      "status": "启用"
+    },
+    {
+      "id": "p_basic",
+      "name": "基础版",
+      "price": 29,
+      "durationDays": 30,
+      "interviewQuota": 100,
+      "features": "100 次面试、完整报告、简历解析",
+      "status": "启用"
+    },
+    {
+      "id": "p_premium",
+      "name": "专业版",
+      "price": 79,
+      "durationDays": 90,
+      "interviewQuota": 500,
+      "features": "500 次面试、AI 语音面试、不限简历",
+      "status": "启用"
+    }
+  ],
+  "codes": [
+    {
+      "code": "AI-2026-BAS-8891",
+      "planId": "p_basic",
+      "planName": "基础版",
+      "status": "已使用",
+      "createdAt": "2026-12-10",
+      "usedBy": "u_1003",
+      "usedAt": "2026-12-12"
+    },
+    {
+      "code": "AI-2026-PRE-4420",
+      "planId": "p_premium",
+      "planName": "专业版",
+      "status": "未使用",
+      "createdAt": "2026-12-18",
+      "usedBy": "",
+      "usedAt": ""
+    },
+    {
+      "code": "AI-2026-BAS-7736",
+      "planId": "p_basic",
+      "planName": "基础版",
+      "status": "未使用",
+      "createdAt": "2026-12-20",
+      "usedBy": "",
+      "usedAt": ""
+    },
+    {
+      "code": "AI-2026-PRE-1109",
+      "planId": "p_premium",
+      "planName": "专业版",
+      "status": "已过期",
+      "createdAt": "2026-11-01",
+      "usedBy": "",
+      "usedAt": ""
+    }
+  ],
+  "aiConfig": {
+    "models": [
+      {
+        "id": "m_recognize",
+        "name": "glm-5.3-flash",
+        "scene": "简历识别",
+        "temperature": 0.2,
+        "status": "启用"
+      },
+      {
+        "id": "m_interview",
+        "name": "deepseek-v4.1-flash",
+        "scene": "面试出题/评分",
+        "temperature": 0.7,
+        "status": "启用"
+      },
+      {
+        "id": "m_asr",
+        "name": "微信同声传译插件",
+        "scene": "语音识别/朗读",
+        "temperature": 0,
+        "status": "启用"
+      }
+    ],
+    "prompts": [
+      {
+        "id": "pr_resume",
+        "name": "简历结构化提示词",
+        "scene": "简历识别",
+        "content": "按简历真实大项标题提取 title 与 items，输出 JSON。",
+        "status": "启用"
+      },
+      {
+        "id": "pr_question",
+        "name": "AI 现场出题提示词",
+        "scene": "面试出题",
+        "content": "根据岗位与难度生成一道面试问题，返回题干与考察点。",
+        "status": "启用"
+      },
+      {
+        "id": "pr_follow",
+        "name": "动态追问提示词",
+        "scene": "面试追问",
+        "content": "结合候选人上一轮回答，提出一条深入追问。",
+        "status": "启用"
+      },
+      {
+        "id": "pr_score",
+        "name": "语义评分提示词",
+        "scene": "面试评分",
+        "content": "从逻辑、深度、匹配度、完整性四维评分并给出改进建议。",
+        "status": "启用"
+      }
+    ],
+    "scoringRules": [
+      {
+        "id": "s_logic",
+        "name": "逻辑结构",
+        "weight": 20,
+        "desc": "回答是否分层清晰、结论先行",
+        "enabled": true
+      },
+      {
+        "id": "s_depth",
+        "name": "内容深度",
+        "weight": 25,
+        "desc": "是否有案例、数据与细节支撑",
+        "enabled": true
+      },
+      {
+        "id": "s_match",
+        "name": "岗位匹配",
+        "weight": 20,
+        "desc": "是否覆盖岗位核心考点",
+        "enabled": true
+      },
+      {
+        "id": "s_expr",
+        "name": "表达完整",
+        "weight": 15,
+        "desc": "是否完整作答、表达流畅",
+        "enabled": true
+      },
+      {
+        "id": "s_quality",
+        "name": "专业素养",
+        "weight": 20,
+        "desc": "专业术语与行业认知准确度",
+        "enabled": true
+      }
+    ],
+    "grades": [
+      {
+        "id": "g_a",
+        "label": "优秀",
+        "min": 90,
+        "max": 100,
+        "color": "green",
+        "desc": "表现突出，可直接进入下一轮"
+      },
+      {
+        "id": "g_b",
+        "label": "良好",
+        "min": 75,
+        "max": 89,
+        "color": "blue",
+        "desc": "整体扎实，个别维度待提升"
+      },
+      {
+        "id": "g_c",
+        "label": "及格",
+        "min": 60,
+        "max": 74,
+        "color": "amber",
+        "desc": "基本达标，需针对性准备"
+      },
+      {
+        "id": "g_d",
+        "label": "待提升",
+        "min": 0,
+        "max": 59,
+        "color": "red",
+        "desc": "建议系统复习后再练习"
+      }
+    ]
+  },
+  "admins": [
+    {
+      "id": "a_001",
+      "name": "超级管理员",
+      "account": "admin",
+      "role": "超级管理员",
+      "lastLogin": "2026-12-21 15:30",
+      "status": "正常"
+    },
+    {
+      "id": "a_002",
+      "name": "运营小助手",
+      "account": "operator",
+      "role": "运营",
+      "lastLogin": "2026-12-20 10:12",
+      "status": "正常"
+    }
+  ],
+  "permissions": [
+    {
+      "id": "role_super",
+      "role": "超级管理员",
+      "desc": "全部权限",
+      "dashboard": true,
+      "users": true,
+      "positions": true,
+      "interviews": true,
+      "ai": true,
+      "scoring": true,
+      "members": true,
+      "analytics": true,
+      "settings": true
+    },
+    {
+      "id": "role_op",
+      "role": "运营",
+      "desc": "内容与用户运营",
+      "dashboard": true,
+      "users": true,
+      "positions": true,
+      "interviews": true,
+      "ai": false,
+      "scoring": false,
+      "members": true,
+      "analytics": true,
+      "settings": false
+    },
+    {
+      "id": "role_view",
+      "role": "只读观察员",
+      "desc": "仅查看数据",
+      "dashboard": true,
+      "users": false,
+      "positions": false,
+      "interviews": true,
+      "ai": false,
+      "scoring": false,
+      "members": false,
+      "analytics": true,
+      "settings": false
+    }
+  ],
+  "settings": {
+    "siteName": "AI 模拟面试",
+    "siteDesc": "专业 AI 面试练习平台",
+    "freeQuotaPerDay": 3,
+    "maxResumeSizeMB": 10,
+    "interviewTimeoutMin": 30,
+    "enableVoiceInterview": true,
+    "enableAIGeneration": true,
+    "fallbackToLocal": true,
+    "dailyCostCap": 10,
+    "contactEmail": "support@example.com"
+  },
+  "stats": {
+    "dailyVisits": [
+      42,
+      55,
+      48,
+      67,
+      73,
+      61,
+      88
+    ],
+    "dailyInterviews": [
+      12,
+      18,
+      15,
+      24,
+      28,
+      20,
+      33
+    ],
+    "labels": [
+      "12-15",
+      "12-16",
+      "12-17",
+      "12-18",
+      "12-19",
+      "12-20",
+      "12-21"
+    ]
+  },
+  "conversion": [
+    {
+      "stage": "访问小程序",
+      "count": 1240,
+      "rate": 100
+    },
+    {
+      "stage": "上传简历",
+      "count": 806,
+      "rate": 65
+    },
+    {
+      "stage": "开始面试",
+      "count": 512,
+      "rate": 41
+    },
+    {
+      "stage": "完成面试",
+      "count": 389,
+      "rate": 31
+    },
+    {
+      "stage": "开通会员",
+      "count": 96,
+      "rate": 7.7
+    }
+  ],
+  "aiCost": [
+    {
+      "date": "12-15",
+      "calls": 320,
+      "cost": 4.8
+    },
+    {
+      "date": "12-16",
+      "calls": 410,
+      "cost": 6.1
+    },
+    {
+      "date": "12-17",
+      "calls": 380,
+      "cost": 5.7
+    },
+    {
+      "date": "12-18",
+      "calls": 520,
+      "cost": 7.8
+    },
+    {
+      "date": "12-19",
+      "calls": 610,
+      "cost": 9.2
+    },
+    {
+      "date": "12-20",
+      "calls": 480,
+      "cost": 7.2
+    },
+    {
+      "date": "12-21",
+      "calls": 730,
+      "cost": 10.9
+    }
+  ],
+  "logs": [
+    {
+      "id": "lg_01",
+      "time": "2026-12-21 15:30",
+      "user": "admin",
+      "action": "登录后台",
+      "detail": "超级管理员登录成功",
+      "level": "info"
+    },
+    {
+      "id": "lg_02",
+      "time": "2026-12-21 15:12",
+      "user": "operator",
+      "action": "编辑岗位",
+      "detail": "修改「前端开发工程师」岗位名称",
+      "level": "info"
+    },
+    {
+      "id": "lg_03",
+      "time": "2026-12-21 14:48",
+      "user": "系统",
+      "action": "云调用失败",
+      "detail": "简历识别 429 限流，已回退本地识别",
+      "level": "warn"
+    },
+    {
+      "id": "lg_04",
+      "time": "2026-12-21 11:20",
+      "user": "admin",
+      "action": "生成激活码",
+      "detail": "批量生成 10 个专业版激活码",
+      "level": "info"
+    },
+    {
+      "id": "lg_05",
+      "time": "2026-12-20 18:05",
+      "user": "系统",
+      "action": "数据同步",
+      "detail": "题库更新已推送到 12 个在线客户端",
+      "level": "info"
+    }
+  ]
+}
