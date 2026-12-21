@@ -1,0 +1,347 @@
+.prepare-page {
+  min-height: 100vh;
+  background: #f5f6f2;
+  padding: 44rpx 36rpx 200rpx;
+  box-sizing: border-box;
+}
+
+.head {
+  margin-bottom: 40rpx;
+}
+.title {
+  display: block;
+  font-size: 44rpx;
+  font-weight: 700;
+  color: #232d1c;
+  letter-spacing: 1rpx;
+}
+.subtitle {
+  display: block;
+  margin-top: 14rpx;
+  font-size: 26rpx;
+  color: #8a927e;
+  line-height: 1.6;
+}
+
+.main-card {
+  display: flex;
+  align-items: center;
+  background: #2f3d2a;
+  border-radius: 28rpx;
+  padding: 40rpx 34rpx;
+  box-shadow: 0 12rpx 32rpx rgba(47, 61, 42, 0.18);
+}
+.main-icon {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 24rpx;
+  background: rgba(255, 255, 255, 0.14);
+  color: #c3d98a;
+  font-size: 52rpx;
+  font-weight: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 26rpx;
+}
+.main-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.main-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #ffffff;
+}
+.main-desc {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #b9c4a8;
+}
+.main-value {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  color: #d7e2c6;
+}
+.main-value.chosen {
+  color: #c3d98a;
+  font-weight: 600;
+}
+.main-arrow {
+  font-size: 56rpx;
+  color: rgba(255, 255, 255, 0.5);
+  margin-left: 12rpx;
+  line-height: 1;
+}
+
+.resume-card {
+  display: flex;
+  align-items: center;
+  margin-top: 24rpx;
+  background: #ffffff;
+  border: 2rpx solid #e8ecdf;
+  border-radius: 28rpx;
+  padding: 32rpx 34rpx;
+}
+.resume-icon {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 22rpx;
+  background: #f0f5e6;
+  color: #6b8e23;
+  font-size: 40rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 24rpx;
+}
+.resume-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.resume-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #232d1c;
+}
+.resume-desc {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #9aa0a0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.resume-desc.file {
+  color: #6b8e23;
+}
+.optional-tag {
+  font-size: 22rpx;
+  color: #8a927e;
+  background: #f0f5e6;
+  padding: 8rpx 18rpx;
+  border-radius: 24rpx;
+  margin-left: 12rpx;
+}
+.resume-del {
+  font-size: 36rpx;
+  color: #9aa0a0;
+  margin-left: 16rpx;
+  line-height: 1;
+}
+
+.resume-note {
+  margin: 16rpx 8rpx 0;
+}
+.resume-note text {
+  font-size: 20rpx;
+  color: #a8ae9d;
+  line-height: 1.5;
+}
+
+.info-card {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 36rpx;
+  background: #eef2e4;
+  border-radius: 24rpx;
+  padding: 28rpx 30rpx;
+}
+.info-icon {
+  font-size: 40rpx;
+  color: #6b8e23;
+  margin-right: 20rpx;
+  line-height: 1.2;
+}
+.info-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.info-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #4f6b21;
+}
+.info-text {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #6f7b5c;
+  line-height: 1.6;
+}
+
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 24rpx 36rpx calc(24rpx + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, #f5f6f2 70%, rgba(245, 246, 242, 0));
+}
+.primary-btn {
+  background: #6b8e23;
+  color: #ffffff;
+  font-size: 32rpx;
+  font-weight: 600;
+  border-radius: 48rpx;
+  padding: 26rpx 0;
+  border: none;
+}
+.primary-btn::after {
+  border: none;
+}
+
+.picker-mask {
+  position: fixed;
+  inset: 0;
+  background: #ffffff;
+  z-index: 100;
+}
+.picker-sheet {
+  width: 100%;
+  height: 100vh;
+  background: #ffffff;
+  border-radius: 0;
+  padding: calc(60rpx + env(safe-area-inset-top)) 0 calc(24rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+.picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 36rpx 20rpx;
+}
+.picker-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #232d1c;
+}
+.picker-close {
+  font-size: 32rpx;
+  color: #9aa0a0;
+  padding: 8rpx;
+}
+.picked-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  padding: 0 36rpx 22rpx;
+  border-bottom: 2rpx solid #f0f2ec;
+}
+.picked-label {
+  font-size: 26rpx;
+  color: #6b7280;
+}
+.picked-tag {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  background: #f0f5e6;
+  border: 2rpx solid #6b8e23;
+  color: #4f6b21;
+  font-size: 24rpx;
+  padding: 10rpx 18rpx;
+  border-radius: 12rpx;
+}
+.picked-x {
+  font-size: 28rpx;
+  color: #8a9a6b;
+  line-height: 1;
+}
+
+.two-col {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  border-bottom: 2rpx solid #f0f2ec;
+}
+.group-col {
+  width: 240rpx;
+  height: 100%;
+  background: #f6f7f3;
+}
+.group-item {
+  position: relative;
+  padding: 32rpx 24rpx;
+  font-size: 27rpx;
+  color: #5a6350;
+  border-left: 6rpx solid transparent;
+}
+.group-item.active {
+  background: #ffffff;
+  color: #232d1c;
+  font-weight: 600;
+  border-left-color: #6b8e23;
+}
+.group-name {
+  line-height: 1.4;
+}
+.group-badge {
+  position: absolute;
+  top: 28rpx;
+  right: 24rpx;
+  width: 32rpx;
+  height: 32rpx;
+  border-radius: 50%;
+  background: #6b8e23;
+  color: #ffffff;
+  font-size: 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.child-col {
+  flex: 1;
+  height: 100%;
+  background: #ffffff;
+}
+.child-item {
+  position: relative;
+  padding: 32rpx 36rpx;
+  font-size: 27rpx;
+  color: #3a4235;
+  border-bottom: 2rpx solid #f4f5f1;
+}
+.child-item.active {
+  color: #4f6b21;
+  font-weight: 600;
+  background: #f8fbf2;
+}
+.child-name {
+  line-height: 1.4;
+}
+.child-check {
+  position: absolute;
+  top: 50%;
+  right: 36rpx;
+  transform: translateY(-50%);
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  background: #6b8e23;
+  color: #ffffff;
+  font-size: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sheet-btn {
+  margin: 16rpx 36rpx 0;
+  background: #6b8e23;
+  color: #ffffff;
+  font-size: 30rpx;
+  font-weight: 600;
+  border-radius: 48rpx;
+  padding: 22rpx 0;
+  border: none;
+}
+.sheet-btn::after {
+  border: none;
+}
