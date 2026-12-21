@@ -605,11 +605,8 @@ body {
 .rp-field-list .rp-input { background: #f8faf5; }
 .rp-field-list .rp-area { background: #f8faf5; }
 .rp-edit-page .rp-btn.primary { flex: 1; height: 46px; }
-/* 真实大项：多条描述编辑 */
-.rp-item-row { display: flex; align-items: flex-start; margin-bottom: 10px; }
-.rp-item-area { flex: 1; min-height: 54px; margin-right: 8px; }
-.rp-item-del { flex: none; width: 26px; height: 26px; line-height: 24px; text-align: center; margin-top: 3px; border-radius: 50%; background: #f6e7e4; color: #b0524a; font-size: 18px; cursor: pointer; user-select: none; }
-.rp-item-add { display: inline-block; padding: 8px 15px; margin: 2px 0 6px; border: 1px dashed #a9bd85; border-radius: 9px; color: #6b8e23; font-size: 12px; cursor: pointer; }
+/* 真实大项：一个大文本框直接显示全部描述（每行一条） */
+.rp-content-area { min-height: 200px; line-height: 1.9; }
 
 /* ===== 实战面试准备页 ===== */
 .pp-page { padding: 16px 16px 90px; min-height: 100%; background: var(--bg); box-sizing: border-box; }
