@@ -34,6 +34,15 @@
     </view>
   </view>
 
+  <view class="add-section" wx:if="{{customCount < maxCustom}}" bindtap="addSection">
+    <view class="add-icon">＋</view>
+    <view class="add-text">
+      <text class="add-title">新增自定义大项</text>
+      <text class="add-desc">补充简历里没有的内容 · 最多 {{maxCustom}} 项（{{customCount}}/{{maxCustom}}）</text>
+    </view>
+    <view class="add-arrow">›</view>
+  </view>
+
   <view class="notice">简历支持自主修改、删除隐私信息，改动后请保存</view>
 
   <view class="bottom-bar">
