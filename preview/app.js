@@ -219,13 +219,6 @@
       return '<div class="child-item' + active + '" data-id="' + c.id + '">'
         + '<span class="child-name">' + esc(c.name) + '</span>' + check + '</div>';
     }).join('');
-    var diffHtml = bank.DIFFICULTIES.map(function (d) {
-      var active = d.id === p.difficulty ? ' active' : '';
-      return '<div class="difficulty-item' + active + '" data-id="' + d.id + '">'
-        + '<span class="difficulty-name">' + esc(d.name) + '</span>'
-        + '<span class="difficulty-desc">' + esc(d.desc) + '</span></div>';
-    }).join('');
-
     var sheetHtml = p.showPicker ? ''
       + '<div class="picker-mask" id="pickerMask">'
       + ' <div class="picker-sheet" id="pickerSheet">'
@@ -237,8 +230,6 @@
       + '   <div class="group-col">' + groupHtml + '</div>'
       + '   <div class="child-col">' + childHtml + '</div>'
       + '  </div>'
-      + '  <div class="difficulty-area"><div class="difficulty-label">面试难度</div>'
-      + '   <div class="difficulty-row">' + diffHtml + '</div></div>'
       + '  <button class="sheet-btn" id="sheetConfirm">确定 · ' + count + ' 题 / 约 ' + minutes + ' 分钟</button>'
       + ' </div></div>' : '';
 
@@ -299,9 +290,6 @@
           p.selectedBank = child.bank;
           renderPrepare();
         };
-      });
-      document.querySelectorAll('.difficulty-item').forEach(function (el) {
-        el.onclick = function () { p.difficulty = el.dataset.id; renderPrepare(); };
       });
       if ($('pickedX')) $('pickedX').onclick = function () {
         p.selectedGroupId = ''; p.selectedChildId = ''; p.selectedPositionName = ''; p.selectedBank = '';
