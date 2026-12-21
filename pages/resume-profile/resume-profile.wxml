@@ -6,7 +6,7 @@
       <text class="top-doc-name">简历截图</text>
       <text class="top-doc-hint">点击预览原图</text>
     </view>
-    <view class="top-badge">{{isManual ? '手动填写' : '已识别'}}</view>
+    <view class="top-badge">{{isManual ? '手动填写' : (profile.recognizedBy === 'mock' ? '演示数据' : 'AI 已识别')}}</view>
   </view>
 
   <view class="result-tip">
