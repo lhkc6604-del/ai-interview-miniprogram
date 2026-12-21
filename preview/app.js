@@ -5,6 +5,70 @@
   var bank = window.AppData.bank;
   var ai = window.AppData.ai;
   var store = window.AppData.store;
+  var parser = window.AppData.resumeParser;
+
+  // ---------- 云端视觉识别（真实读取简历图片）----------
+  // publicConfig 来自已激活的云服务环境；endpoint/publishableKey 可放前端。
+  var CLOUD_ENDPOINT = 'https://mp-api.app.workbuddy.host';
+  var CLOUD_PUBKEY = 'wbpk_2NehPYJbm5oKAPbXjzj2Kx_CwKWbNytUCJjH2ZSqDDo3KCQ7li3poQY';
+  var VISION_MODEL = 'glm-5.3-flash'; // 原生多模态、视觉理解专长、成本低
+  var cloud = null;
+  var cloudReady = false;
+
+  function initCloud() {
+    try {
+      if (!window.WorkBuddyCloud || !window.WorkBuddyCloud.createWorkBuddyCloud) return false;
+      cloud = window.WorkBuddyCloud.createWorkBuddyCloud({
+        endpoint: CLOUD_ENDPOINT,
+        publishableKey: CLOUD_PUBKEY,
+      });
+      cloudReady = true;
+      // 注入真实识别器：把图片 base64 交给视觉模型，收集流式文本后交回 parser 解析。
+      parser.setRecognizer(function (source, cb) {
+        recognizeWithVision(source, cb);
+      });
+      return true;
+    } catch (e) {
+      console.warn('[cloud] init failed', e && e.message);
+      return false;
+    }
+  }
+
+  function recognizeWithVision(source, cb) {
+    if (!cloudReady || !cloud) { cb(new Error('云服务未就绪')); return; }
+    var dataUrl;
+    if (source.type === 'base64') {
+      dataUrl = 'data:' + (source.mime || 'image/jpeg') + ';base64,' + source.data;
+    } else if (source.type === 'url') {
+      dataUrl = source.data;
+    } else {
+      cb(new Error('不支持的图片来源，缺少 base64'));
+      return;
+    }
+    var messages = [
+      { role: 'system', content: parser.RESUME_SYSTEM_PROMPT },
+      { role: 'user', content: [
+        { type: 'text', text: parser.RESUME_USER_PROMPT },
+        { type: 'image_url', image_url: { url: dataUrl, detail: 'high' } },
+      ] },
+    ];
+    var text = '';
+    (async function () {
+      try {
+        for await (var chunk of cloud.llm.chat.completions.create({
+          model: VISION_MODEL,
+          messages: messages,
+          stream: true,
+        })) {
+          var delta = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
+          if (delta && delta.content) text += delta.content;
+        }
+        cb(null, text);
+      } catch (e) {
+        cb(e);
+      }
+    })();
+  }
 
   var state = {
     tab: 'home',
@@ -280,17 +344,27 @@
     $('resumeCard').onclick = function () { $('resumeInput').click(); };
     $('resumeInput').onchange = function (e) {
       var f = e.target.files && e.target.files[0];
-      if (f) {
-        var isImg = /\.(png|jpe?g|gif|webp|bmp|heic)$/i.test(f.name) || (f.type && f.type.indexOf('image') >= 0);
-        state.resumeDraft = {
-          kind: isImg ? 'image' : 'file', name: f.name, displayName: f.name,
-          url: URL.createObjectURL(f), remark: '', tags: [], confirmed: false,
-        };
-        if (isImg) {
+      if (!f) { e.target.value = ''; return; }
+      var isImg = /\.(png|jpe?g|gif|webp|bmp|heic)$/i.test(f.name) || (f.type && f.type.indexOf('image') >= 0);
+      var draft = {
+        kind: isImg ? 'image' : 'file', name: f.name, displayName: f.name,
+        url: URL.createObjectURL(f), mime: f.type || 'image/jpeg',
+        remark: '', tags: [], confirmed: false,
+      };
+      state.resumeDraft = draft;
+      if (isImg) {
+        // 真实识别需要 base64；读文件后再进入识别页
+        var reader = new FileReader();
+        reader.onload = function () {
+          draft.base64 = String(reader.result || '').split(',')[1] || '';
           state.view = 'resumeRecognizing'; renderHome(); startResumeRecognize();
-        } else {
-          state.view = 'resumeConfirm'; renderHome();
-        }
+        };
+        reader.onerror = function () {
+          state.view = 'resumeRecognizing'; renderHome(); startResumeRecognize();
+        };
+        reader.readAsDataURL(f);
+      } else {
+        state.view = 'resumeConfirm'; renderHome();
       }
       e.target.value = '';
     };
@@ -460,14 +534,18 @@
     }, 460);
 
     var draft = state.resumeDraft;
-    window.AppData.resumeParser.parseResume(draft, function (err, profile) {
+    parser.parseResume(draft, function (err, profile, meta) {
       stopRecognizeTimers();
       if (token !== state.recognizeToken) return;
-      if (err) { renderResumeRecognizing(true); return; }
+      if (err) { state.recognizeError = err.message || '识别失败'; renderResumeRecognizing(true); return; }
       state.resumeProfile = Object.assign({}, profile, {
-        source: 'image', imagePath: draft.url || '', imageName: draft.name || '',
+        source: 'image',
+        imagePath: draft.url || '',
+        imageName: draft.name || '',
+        recognizedBy: (meta && meta.isReal) ? 'ai' : 'mock',
       });
       state.recognizeProgress = 100;
+      state.recognizeTip = (meta && meta.isReal) ? '识别完成，正在整理结果…' : '识别完成（演示数据）';
       updateRecognizeVisual();
       setTimeout(function () {
         if (token !== state.recognizeToken) return;
@@ -487,8 +565,19 @@
         + '<i class="rr-line short"></i><i class="rr-line long"></i><i class="rr-line mid"></i>'
         + '<i class="rr-line long"></i><i class="rr-line mid"></i><i class="rr-line short"></i></div>';
 
+    var failReason = '没能读取到简历内容，可以重新上传或手动填写。';
+    var ferr = String(state.recognizeError || '');
+    if (ferr.indexOf('login') >= 0 || ferr.indexOf('登录') >= 0) {
+      failReason = 'AI 识别需要先登录，请登录后重试，或选择手动填写。';
+    } else if (ferr.indexOf('quota') >= 0 || ferr.indexOf('额度') >= 0) {
+      failReason = 'AI 识别额度暂时用完，请稍后重试，或选择手动填写。';
+    } else if (ferr.indexOf('网络') >= 0 || ferr.indexOf('network') >= 0 || ferr.indexOf('fetch') >= 0) {
+      failReason = '网络连接失败，请检查网络后重试。';
+    } else if (ferr) {
+      failReason = '识别失败：' + esc(ferr.slice(0, 80));
+    }
     var status = failed
-      ? '<div class="rr-title">识别失败</div><div class="rr-tip">没能读取到简历内容，可以重新上传或手动填写。</div>'
+      ? '<div class="rr-title">识别失败</div><div class="rr-tip">' + failReason + '</div>'
       : '<div class="rr-title">正在识别简历</div><div class="rr-tip" id="rrTip">' + esc(state.recognizeTip) + '</div>'
         + '<div class="rr-progress"><div class="rr-track"><div class="rr-fill" id="rrFill" style="width:' + state.recognizeProgress + '%"></div></div>'
         + '<span class="rr-percent" id="rrPercent">' + state.recognizeProgress + '%</span></div>';
@@ -539,7 +628,7 @@
       + '<div class="rp-page">'
       + ' <div class="rp-top">'
       + (d.imagePath ? '<img class="rp-image" src="' + d.imagePath + '" alt="">' : '<div class="rp-doc">文</div>')
-      + '  <span class="rp-badge">' + (isManual ? '手动填写' : '已识别') + '</span></div>'
+      + '  <span class="rp-badge">' + (isManual ? '手动填写' : (d.recognizedBy === 'mock' ? '演示数据' : 'AI 已识别')) + '</span></div>'
       + ' <div class="rp-tip"><i></i>' + (isManual ? '手动填写模式' : 'AI 已从简历中提取以下板块') + '，点开板块可编辑</div>'
       + ' <div class="rp-section-list" id="rpSectionList">' + cards + '</div>'
       + ' <div class="rp-notice">板块根据简历识别结果自动生成；内容仅保存在本机，用于练习。</div>'
@@ -979,6 +1068,7 @@
   }
 
   // ---------- 启动 ----------
+  initCloud();
   applyRoute();
   connectEvents();
 })();
