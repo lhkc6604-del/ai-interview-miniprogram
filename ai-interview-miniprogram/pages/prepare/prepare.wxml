@@ -29,9 +29,8 @@
       <view class="resume-arrow">›</view>
     </view>
     <view class="saved-actions">
-      <button class="saved-btn primary" bindtap="useSavedResume">使用上次简历</button>
-      <button class="saved-btn ghost" bindtap="chooseResume">重新上传</button>
-      <view class="saved-del" catchtap="clearResume">删除</view>
+      <button class="saved-btn primary" bindtap="chooseResume">重新上传</button>
+      <button class="saved-btn ghost" bindtap="clearResume">删除</button>
     </view>
     <view class="resume-privacy">简历支持自主修改、删除隐私信息，改动后请保存</view>
   </view>
