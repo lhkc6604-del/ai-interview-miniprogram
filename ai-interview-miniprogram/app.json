@@ -2,6 +2,7 @@
   "pages": [
     "pages/index/index",
     "pages/prepare/prepare",
+    "pages/resume-confirm/resume-confirm",
     "pages/interview/interview",
     "pages/report/report",
     "pages/history/history",
