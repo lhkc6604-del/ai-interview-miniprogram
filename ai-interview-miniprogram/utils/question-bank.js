@@ -9,45 +9,9 @@ const POSITIONS = [
 ];
 
 // 岗位两级结构：左侧大类 → 右侧具体岗位名
-// 每个具体岗位的 bank 字段指向现有题库 key，保证出题匹配
-const POSITION_GROUPS = [
-  {
-    id: 'tech', name: '技术研发', icon: '</>', color: '#EEF2FF', accent: '#4F46E5',
-    children: [
-      { id: 'fe', name: '前端开发工程师', bank: 'frontend' },
-      { id: 'web', name: 'Web 前端工程师', bank: 'frontend' },
-      { id: 'mini', name: '小程序工程师', bank: 'frontend' },
-      { id: 'full', name: '全栈工程师（前端向）', bank: 'frontend' },
-    ],
-  },
-  {
-    id: 'product', name: '产品设计', icon: '◈', color: '#EFF6FF', accent: '#2563EB',
-    children: [
-      { id: 'pm', name: '产品经理', bank: 'product' },
-      { id: 'gpm', name: '增长产品经理', bank: 'product' },
-      { id: 'bpm', name: 'B 端产品经理', bank: 'product' },
-      { id: 'ur', name: '用户研究员', bank: 'product' },
-    ],
-  },
-  {
-    id: 'data', name: '数据智能', icon: '▤', color: '#ECFEFF', accent: '#0891B2',
-    children: [
-      { id: 'da', name: '数据分析师', bank: 'data' },
-      { id: 'ba', name: '商业分析师', bank: 'data' },
-      { id: 'bi', name: 'BI 工程师', bank: 'data' },
-      { id: 'do', name: '数据运营', bank: 'data' },
-    ],
-  },
-  {
-    id: 'operation', name: '市场运营', icon: '✦', color: '#FEF3EC', accent: '#EA580C',
-    children: [
-      { id: 'op', name: '运营策划', bank: 'operation' },
-      { id: 'uo', name: '用户运营', bank: 'operation' },
-      { id: 'co', name: '内容运营', bank: 'operation' },
-      { id: 'go', name: '增长运营', bank: 'operation' },
-    ],
-  },
-];
+// 数据源为 utils/positions.json，可在本地管理后台增删改；
+// 每个具体岗位的 bank 字段指向现有题库 key，保证出题匹配。
+const POSITION_GROUPS = require('./positions.json').groups;
 
 const DIFFICULTIES = [
   { id: 'basic', name: '基础面', desc: '核心概念与项目经验', count: 5, minutes: 8 },
@@ -55,7 +19,12 @@ const DIFFICULTIES = [
   { id: 'stress', name: '压力面', desc: '追问质疑与临场应变', count: 5, minutes: 12 },
 ];
 
-const QUESTION_BANK = {
+// 题库数据源：question-data.json，可在本地管理后台增删改题目。
+// 浏览器端由 sync-data.js 将本 require 替换为内联 JSON。
+const QUESTION_BANK = require('./question-data.json');
+
+/*
+const QUESTION_BANK_LEGACY = {
   frontend: {
     basic: [
       { category: '基础知识', text: '请解释 HTML、CSS、JavaScript 各自的作用，以及它们在页面渲染中如何协作？', hint: '从结构、样式、行为三层切入，举一个「点击按钮更新文字」的例子。', keywords: ['HTML', 'CSS', 'JavaScript', '结构', '样式', '行为'] },
@@ -149,6 +118,7 @@ const QUESTION_BANK = {
     ],
   },
 };
+*/
 
 function findPosition(id) {
   for (let i = 0; i < POSITIONS.length; i += 1) {
