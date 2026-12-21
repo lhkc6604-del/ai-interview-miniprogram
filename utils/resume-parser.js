@@ -143,6 +143,33 @@ var RESUME_SYSTEM_PROMPT = [
 
 var RESUME_USER_PROMPT = '请严格按图片内容提取简历信息，输出 JSON。';
 
+// 文本版 system prompt：PDF 走文字提取后，用文本模型结构化。
+// 输出字段与图片版完全一致，保证两条链路结果格式统一。
+var RESUME_TEXT_SYSTEM_PROMPT = [
+  '你是一个严谨的简历信息提取助手。用户会给你一段从简历文件（PDF/Word/文本）中提取出来的纯文字。',
+  '请只根据这段文字里真实出现的信息做结构化，绝对不要编造、猜测或补充原文不存在的字段。',
+  '文字里有哪个板块、哪些信息就填哪些；没有的字符串字段填空字符串 ""，skills 字段填空数组 []。',
+  '输出格式与字段必须与图片识别完全一致，只输出一个 JSON 对象，不要解释、注释或 Markdown 代码块标记：',
+  '{',
+  '  "name": "姓名",',
+  '  "gender": "性别（男/女，无法判断填空字符串）",',
+  '  "age": "年龄（数字文本）",',
+  '  "phone": "手机号",',
+  '  "email": "邮箱",',
+  '  "education": "学历（大专/本科/硕士/博士，无法判断填空字符串）",',
+  '  "school": "学校名称",',
+  '  "major": "专业",',
+  '  "experienceYears": "工作年限，如 5年",',
+  '  "targetPosition": "求职意向岗位",',
+  '  "summary": "个人简介/自我评价原文，尽量完整",',
+  '  "projects": "项目/工作经历原文，尽量完整，多项用换行分隔",',
+  '  "skills": ["技能1", "技能2"]',
+  '}',
+  '再次强调：只输出纯 JSON 对象本身，不要任何多余文字，不要编造文字里没有的信息。',
+].join('\n');
+
+var RESUME_TEXT_USER_PREFIX = '请严格按下面这段文字提取简历信息，只输出 JSON：\n';
+
 // 把模型返回的文本解析成扁平 profile（容错：去代码块标记、多余文字）。
 function parseResumeText(text) {
   var raw = String(text || '').trim();
@@ -177,14 +204,35 @@ function parseResumeText(text) {
 // 识别器注入点：由小程序/H5 端注入云端调用实现。
 // recognize(imageSource, callback)，imageSource = { type:'base64', data } 或 { type:'url', data }
 var recognizer = null;
+// 文本识别器：PDF 等文档提取文字后，交给文本模型结构化。
+// textRecognizer(text, callback)，callback(err, jsonText)
+var textRecognizer = null;
 function setRecognizer(fn) { recognizer = fn || null; }
+function setTextRecognizer(fn) { textRecognizer = fn || null; }
 function hasRecognizer() { return typeof recognizer === 'function'; }
+function hasTextRecognizer() { return typeof textRecognizer === 'function'; }
 
 // callback(err, profile, meta)
 // meta.isReal = true 表示来自真实识别；false 表示 mock 降级。
 function parseResume(draft, callback) {
   if (!draft) {
     setTimeout(function () { callback(new Error('简历文件不可用')); }, 200);
+    return;
+  }
+
+  // 文字链路：PDF/文档已提取出文字，走文本模型结构化。
+  // 输出 profile 结构与图片链路完全一致，下游页面无需区分。
+  if (draft.text && String(draft.text).trim()) {
+    if (!hasTextRecognizer()) {
+      callback(new Error('文字识别服务未就绪'));
+      return;
+    }
+    textRecognizer(String(draft.text), function (err, jsonText) {
+      if (err) { callback(err); return; }
+      var profile = parseResumeText(jsonText);
+      if (!profile) { callback(new Error('识别结果格式异常')); return; }
+      callback(null, profile, { isReal: true, source: 'text' });
+    });
     return;
   }
 
@@ -203,7 +251,7 @@ function parseResume(draft, callback) {
       if (err) { callback(err); return; }
       var profile = parseResumeText(text);
       if (!profile) { callback(new Error('识别结果格式异常')); return; }
-      callback(null, profile, { isReal: true });
+      callback(null, profile, { isReal: true, source: 'image' });
     });
     return;
   }
@@ -230,9 +278,13 @@ module.exports = {
   parseResume: parseResume,
   parseResumeText: parseResumeText,
   setRecognizer: setRecognizer,
+  setTextRecognizer: setTextRecognizer,
   hasRecognizer: hasRecognizer,
+  hasTextRecognizer: hasTextRecognizer,
   RESUME_SYSTEM_PROMPT: RESUME_SYSTEM_PROMPT,
   RESUME_USER_PROMPT: RESUME_USER_PROMPT,
+  RESUME_TEXT_SYSTEM_PROMPT: RESUME_TEXT_SYSTEM_PROMPT,
+  RESUME_TEXT_USER_PREFIX: RESUME_TEXT_USER_PREFIX,
   emptyProfile: emptyProfile,
   buildSections: buildSections,
   hasValue: hasValue,
