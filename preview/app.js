@@ -49,21 +49,29 @@
 
   function recognizeWithVision(source, cb) {
     if (!cloudReady || !cloud) { cb(new Error('云服务未就绪')); return; }
-    var dataUrl;
-    if (source.type === 'base64') {
-      dataUrl = 'data:' + (source.mime || 'image/jpeg') + ';base64,' + source.data;
+    var dataUrls = [];
+    if (source.type === 'images' && Array.isArray(source.data) && source.data.length) {
+      // 图片型 PDF 渲染出的多页图片
+      source.data.forEach(function (b64) {
+        dataUrls.push('data:image/jpeg;base64,' + b64);
+      });
+    } else if (source.type === 'base64') {
+      dataUrls.push('data:' + (source.mime || 'image/jpeg') + ';base64,' + source.data);
     } else if (source.type === 'url') {
-      dataUrl = source.data;
+      dataUrls.push(source.data);
     } else {
       cb(new Error('不支持的图片来源，缺少 base64'));
       return;
     }
+    if (!dataUrls.length) { cb(new Error('图片数据为空')); return; }
+    var imageParts = dataUrls.map(function (u) {
+      return { type: 'image_url', image_url: { url: u, detail: 'high' } };
+    });
     var messages = [
       { role: 'system', content: parser.RESUME_SYSTEM_PROMPT },
       { role: 'user', content: [
-        { type: 'text', text: parser.RESUME_USER_PROMPT },
-        { type: 'image_url', image_url: { url: dataUrl, detail: 'high' } },
-      ] },
+        { type: 'text', text: parser.RESUME_USER_PROMPT + (imageParts.length > 1 ? '（共 ' + imageParts.length + ' 页，请合并识别）' : '') },
+      ].concat(imageParts) },
     ];
     var text = '';
     (async function () {
@@ -142,6 +150,53 @@
       return Promise.all(jobs).then(function (arr) { return arr.join('\n'); });
     }).then(function (text) {
       cb(null, text);
+    }).catch(function (e) {
+      cb(e);
+    });
+  }
+
+  // PDF 渲染兜底：图片型 PDF（扫描件/截图转PDF）没有文字层时，
+  // 把页面渲染成图片交给视觉模型，与截图走同一条识别链路。
+  function renderPdfImages(source, cb) {
+    var pdfjs = window.pdfjsLib;
+    if (!pdfjs) { cb(new Error('文档解析组件未加载')); return; }
+    if (pdfjs.GlobalWorkerOptions) {
+      pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.worker.min.js';
+    }
+    var dataPromise;
+    if (source.arrayBuffer) {
+      dataPromise = Promise.resolve(source.arrayBuffer);
+    } else if (source.base64) {
+      var bin = atob(source.base64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      dataPromise = Promise.resolve(bytes);
+    } else if (source.url) {
+      dataPromise = fetch(source.url).then(function (r) { return r.arrayBuffer(); });
+    } else {
+      cb(new Error('文档数据不可用')); return;
+    }
+    dataPromise.then(function (data) {
+      return pdfjs.getDocument({ data: new Uint8Array(data), useSystemFonts: true, disableFontFace: true }).promise;
+    }).then(function (pdf) {
+      // 只渲染前 3 页，避免过多请求
+      var n = Math.min(pdf.numPages, 3);
+      var jobs = [];
+      for (var p = 1; p <= n; p++) {
+        jobs.push(pdf.getPage(p).then(function (page) {
+          var viewport = page.getViewport({ scale: 1.5 });
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.floor(viewport.width);
+          canvas.height = Math.floor(viewport.height);
+          var ctx = canvas.getContext('2d');
+          return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function () {
+            return canvas.toDataURL('image/jpeg', 0.9).split(',')[1] || '';
+          });
+        }));
+      }
+      return Promise.all(jobs);
+    }).then(function (images) {
+      cb(null, images.filter(Boolean));
     }).catch(function (e) {
       cb(e);
     });
@@ -736,13 +791,47 @@
         function (err, text) {
           if (token !== state.recognizeToken) return;
           if (err) {
-            stopRecognizeTimers();
-            state.recognizeError = err.message || '文字提取失败';
-            renderResumeRecognizing(true);
+            // 文字提取失败：再尝试渲染成图片走视觉链路（兼容特殊 PDF）
+            renderPdfImages(
+              { arrayBuffer: draft.arrayBuffer, base64: draft.base64, url: draft.url },
+              function (e2, images) {
+                if (token !== state.recognizeToken) return;
+                if (e2 || !images || !images.length) {
+                  stopRecognizeTimers();
+                  state.recognizeError = (err && err.message) || '文档读取失败';
+                  renderResumeRecognizing(true);
+                  return;
+                }
+                draft.images = images;
+                runParse();
+              }
+            );
             return;
           }
-          draft.text = text;
-          runParse();
+          var trimmed = String(text || '').trim();
+          if (trimmed) {
+            // 有文字层：走文本模型结构化
+            draft.text = text;
+            runParse();
+          } else {
+            // 图片型 PDF（扫描件/截图转PDF）无文字层：渲染成图片走视觉模型
+            state.recognizeTip = '简历是图片版，正在转为图片识别…';
+            updateRecognizeVisual();
+            renderPdfImages(
+              { arrayBuffer: draft.arrayBuffer, base64: draft.base64, url: draft.url },
+              function (e2, images) {
+                if (token !== state.recognizeToken) return;
+                if (e2 || !images || !images.length) {
+                  stopRecognizeTimers();
+                  state.recognizeError = '这份 PDF 没有可识别内容，请改上传截图';
+                  renderResumeRecognizing(true);
+                  return;
+                }
+                draft.images = images;
+                runParse();
+              }
+            );
+          }
         }
       );
     } else {
@@ -890,19 +979,13 @@
     var bodyHtml = '';
 
     if (editType === 'real') {
-      // 真实大项：标题 + 多条描述
-      var items = section.items.length ? section.items : [''];
-      var itemHtml = items.map(function (v, i) {
-        return '<div class="rp-item-row" data-row="' + i + '">'
-          + '<textarea class="rp-area rp-item-area" data-item="' + i + '" placeholder="输入这一项的描述内容">' + esc(v) + '</textarea>'
-          + '<span class="rp-item-del" data-del="' + i + '">×</span></div>';
-      }).join('');
+      // 真实大项：标题 + 一个大文本框直接显示全部描述（每行一条，点击即可编辑）
+      var itemsText = (section.items || []).join('\n');
       bodyHtml = ''
         + '<div class="rp-field"><label class="rp-field-label">板块名称</label>'
         + '<input class="rp-input" id="secTitle" type="text" value="' + esc(section.title) + '" placeholder="如：教育背景"></div>'
-        + '<div class="rp-field"><label class="rp-field-label">板块内容（每一条可单独编辑）</label>'
-        + '<div id="rpItemList">' + itemHtml + '</div>'
-        + '<span class="rp-item-add" id="rpItemAdd">+ 添加一条</span></div>';
+        + '<div class="rp-field"><label class="rp-field-label">板块内容（每行一条，点击直接编辑）</label>'
+        + '<textarea class="rp-area rp-content-area" id="secItems" placeholder="输入板块内容，每行一条">' + esc(itemsText) + '</textarea></div>';
     } else {
       // 旧固定字段（兼容历史数据 / 手动填写）
       function fieldHtml(f) {
@@ -936,36 +1019,11 @@
       + ' <div class="rp-edit-head"><div class="rp-edit-icon">✎</div><div>'
       + '  <div class="rp-edit-title">' + esc(section.title || '编辑大项') + '</div><div class="rp-edit-sub">编辑完成后点保存</div></div></div>'
       + ' <div class="rp-field-list" id="rpFieldList">' + bodyHtml + '</div>'
-      + ' <div class="rp-bar"><button class="rp-btn primary" id="rpSave">保存</button></div>'
+      + ' <div class="rp-actions"><button class="rp-btn primary" id="rpSave">保存</button></div>'
       + '</div>';
 
-    // 真实大项：增删描述条目（用 DOM 直接操作，保存时统一读取）
-    if (editType === 'real') {
-      $('rpItemAdd').onclick = function () {
-        var list = $('rpItemList');
-        var rows = list.querySelectorAll('.rp-item-row');
-        var idx = rows.length;
-        var row = document.createElement('div');
-        row.className = 'rp-item-row';
-        row.setAttribute('data-row', idx);
-        row.innerHTML = '<textarea class="rp-area rp-item-area" data-item="' + idx + '" placeholder="输入这一项的描述内容"></textarea>'
-          + '<span class="rp-item-del" data-del="' + idx + '">×</span>';
-        list.appendChild(row);
-      };
-      $('rpFieldList').onclick = function (e) {
-        var del = e.target.closest ? e.target.closest('[data-del]') : null;
-        if (!del) return;
-        var list = $('rpItemList');
-        if (list.querySelectorAll('.rp-item-row').length <= 1) { toast('至少保留一条'); return; }
-        del.parentNode.remove();
-        // 重新编号
-        Array.prototype.forEach.call(list.querySelectorAll('.rp-item-row'), function (r, i) {
-          r.setAttribute('data-row', i);
-          r.querySelector('[data-item]').setAttribute('data-item', i);
-          r.querySelector('[data-del]').setAttribute('data-del', i);
-        });
-      };
-    } else {
+    // legacy 固定字段：标签点击切换（真实大项无需要监听的事件）
+    if (editType !== 'real') {
       $('rpFieldList').onclick = function (e) {
         var tagEl = e.target.closest ? e.target.closest('[data-tag]') : null;
         if (!tagEl) return;
@@ -984,11 +1042,10 @@
       if (editType === 'real') {
         var titleEl = $('secTitle');
         var title = titleEl ? titleEl.value.trim() : '未命名板块';
-        var items = [];
-        document.querySelectorAll('#rpItemList [data-item]').forEach(function (el) {
-          var v = el.value.trim();
-          if (v) items.push(v);
-        });
+        var itemsEl = $('secItems');
+        var itemsText = itemsEl ? itemsEl.value : '';
+        // 按换行拆分，每行一条；兼容中文分号/换行
+        var items = itemsText.split(/\r?\n/).map(function (v) { return v.trim(); }).filter(Boolean);
         if (!Array.isArray(state.resumeProfile.sections)) state.resumeProfile.sections = [];
         state.resumeProfile.sections[section.index] = { title: title || '未命名板块', items: items };
       } else {
