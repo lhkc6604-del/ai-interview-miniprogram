@@ -14,14 +14,16 @@
     <view class="main-arrow">›</view>
   </view>
 
-  <view class="resume-card" bindtap="chooseResume">
-    <view class="resume-icon">↑</view>
-    <view class="resume-text">
-      <text class="resume-title">{{resumeName ? '简历已上传' : '上传简历'}}</text>
-      <text class="resume-desc {{resumeName ? 'file' : ''}}">{{resumeName || '支持微信文件 / PDF / 截图'}}</text>
+  <view class="resume-card">
+    <view class="resume-entry" bindtap="chooseResume">
+      <view class="resume-icon">简</view>
+      <view class="resume-text">
+        <text class="resume-title">上传简历</text>
+        <text class="resume-desc {{resumeName ? 'file' : ''}}">{{resumeName || '从微信聊天选择 · 图片或文档'}}</text>
+      </view>
+      <view class="resume-del" wx:if="{{resumeName}}" catchtap="clearResume">×</view>
+      <view class="resume-arrow">›</view>
     </view>
-    <text class="optional-tag">可选</text>
-    <view class="resume-del" wx:if="{{resumeName}}" catchtap="clearResume">×</view>
   </view>
 
   <view class="bottom-bar">
@@ -72,6 +74,6 @@
       </scroll-view>
     </view>
 
-    <button class="sheet-btn" bindtap="closePicker">确定 · {{questionCount}} 题 / 约 {{minutes}} 分钟</button>
+    <button class="sheet-btn" bindtap="closePicker">确定岗位</button>
   </view>
 </view>
