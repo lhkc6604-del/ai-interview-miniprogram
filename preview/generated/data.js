@@ -1,6 +1,6 @@
 // 本文件由 preview/sync-data.js 自动生成，请勿手动修改。
 // 数据源：ai-interview-miniprogram/utils/*
-// 生成时间：2026-12-21T14:13:03.237Z
+// 生成时间：2026-12-21T15:49:54.533Z
 window.AppData = window.AppData || {};
 window.AppData.positions = {"groups":[{"id":"tech","name":"技术研发","icon":"</>","color":"#EEF2FF","accent":"#4F46E5","children":[{"id":"fe","name":"前端开发工程师","bank":"frontend"},{"id":"web","name":"Web 前端工程师","bank":"frontend"},{"id":"mini","name":"小程序工程师","bank":"frontend"},{"id":"full","name":"全栈工程师（前端向）","bank":"frontend"}]},{"id":"product","name":"产品设计","icon":"◈","color":"#EFF6FF","accent":"#2563EB","children":[{"id":"pm","name":"产品经理","bank":"product"},{"id":"gpm","name":"增长产品经理","bank":"product"},{"id":"bpm","name":"B 端产品经理","bank":"product"},{"id":"ur","name":"用户研究员","bank":"product"}]},{"id":"data","name":"数据智能","icon":"▤","color":"#ECFEFF","accent":"#0891B2","children":[{"id":"da","name":"数据分析师","bank":"data"},{"id":"ba","name":"商业分析师","bank":"data"},{"id":"bi","name":"BI 工程师","bank":"data"},{"id":"do","name":"数据运营","bank":"data"}]},{"id":"operation","name":"市场运营","icon":"✦","color":"#FEF3EC","accent":"#EA580C","children":[{"id":"op","name":"运营策划","bank":"operation"},{"id":"uo","name":"用户运营","bank":"operation"},{"id":"co","name":"内容运营","bank":"operation"},{"id":"go","name":"增长运营","bank":"operation"}]}]};
 
@@ -805,6 +805,7 @@ function buildSections(profile) {
         title: title,
         icon: title.charAt(0) || '项',
         count: items.length,
+        custom: !!sec.custom,       // 用户新增的自定义大项
         summary: summaryParts.join(' · ') + (items.length > 2 ? ' …' : ''),
       };
     });
@@ -850,8 +851,21 @@ function isProfileUsable(profile) {
 }
 
 // 编辑页读取某个板块的原始内容（真实大项返回 title+items；旧板块返回字段定义+值）
+// 用户可新增的自定义大项上限
+var MAX_CUSTOM_SECTIONS = 3;
+
+// 统计 profile 中用户新增的自定义大项数量
+function countCustomSections(profile) {
+  if (!profile || !Array.isArray(profile.sections)) return 0;
+  return profile.sections.filter(function (s) { return s && s.custom; }).length;
+}
+
+// 新增模式：key === 'new' 时返回一个空的 real 大项，index=-1 表示追加
 function getSectionForEdit(profile, key) {
   if (!profile || !key) return null;
+  if (key === 'new') {
+    return { type: 'real', index: -1, title: '新增自定义大项', items: [] };
+  }
   if (key.indexOf('sec_') === 0) {
     var idx = parseInt(key.slice(4), 10);
     var sec = (profile.sections || [])[idx];
@@ -861,6 +875,7 @@ function getSectionForEdit(profile, key) {
       index: idx,
       title: sec.title,
       items: (sec.items || []).slice(),
+      custom: !!sec.custom,
     };
   }
   var def = SECTION_DEFS.find(function (d) { return d.key === key; });
@@ -1076,6 +1091,8 @@ window.AppData.resumeParser = {
   emptyProfile: emptyProfile,
   buildSections: buildSections,
   isProfileUsable: isProfileUsable,
+  MAX_CUSTOM_SECTIONS: MAX_CUSTOM_SECTIONS,
+  countCustomSections: countCustomSections,
   getSectionForEdit: getSectionForEdit,
   hasValue: hasValue,
   resolveOptions: resolveOptions,
