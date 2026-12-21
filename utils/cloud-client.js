@@ -6,7 +6,10 @@ var parser = require('./resume-parser.js');
 
 var CLOUD_ENDPOINT = 'https://mp-api.app.workbuddy.host';
 var CLOUD_PUBKEY = 'wbpk_2NehPYJbm5oKAPbXjzj2Kx_CwKWbNytUCJjH2ZSqDDo3KCQ7li3poQY';
-var VISION_MODEL = 'glm-5.3-flash';
+var VISION_MODEL = 'glm-5.3-flash';       // 简历读图
+var CHAT_MODEL = 'deepseek-v4.1-flash';   // 实战面试文本推理（出题/追问/评分）
+
+var practical = require('./practical-engine.js');
 
 var cloud = null;
 var ready = false;
@@ -70,6 +73,29 @@ function recognizeWithVision(source, cb) {
   });
 }
 
+// 通用文本对话：供实战面试引擎出题/追问/评分复用。
+// messages: [{role, content}]，cb(err, text)
+function chat(messages, cb) {
+  if (!ready || !cloud) { cb(new Error('云服务未就绪')); return; }
+  (async function () {
+    var text = '';
+    try {
+      for await (var chunk of cloud.llm.chat.completions.create({
+        model: practical.PRACTICAL_MODEL || CHAT_MODEL,
+        messages: messages,
+        stream: true,
+        reasoning: { effort: 'low' },
+      })) {
+        var delta = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
+        if (delta && delta.content) text += delta.content;
+      }
+      cb(null, text);
+    } catch (e) {
+      cb(e);
+    }
+  })();
+}
+
 function setup() {
   try {
     var sdk = require('@tencent-ai/workbuddy-cloud-sdk/miniprogram');
@@ -81,6 +107,7 @@ function setup() {
     });
     ready = true;
     parser.setRecognizer(recognizeWithVision);
+    practical.setChat(chat);
     return true;
   } catch (e) {
     console.warn('[cloud-client] 未就绪（请先构建 npm）：', e && e.message);
@@ -90,4 +117,4 @@ function setup() {
 
 function isReady() { return ready; }
 
-module.exports = { setup: setup, isReady: isReady };
+module.exports = { setup: setup, isReady: isReady, chat: chat };
