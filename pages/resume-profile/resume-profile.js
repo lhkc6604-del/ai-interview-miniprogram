@@ -34,11 +34,22 @@ Page({
   },
 
   previewResume: function () {
-    if (!this.data.imagePath) {
-      wx.showToast({ title: '原图不可用', icon: 'none' });
+    const imagePath = this.data.imagePath;
+    if (imagePath) {
+      wx.previewImage({ current: imagePath, urls: [imagePath] });
       return;
     }
-    wx.previewImage({ current: this.data.imagePath, urls: [this.data.imagePath] });
+    // PDF/文档：打开原文件预览
+    const draft = app.globalData.resumeDraft || {};
+    if (draft.path) {
+      wx.openDocument({
+        filePath: draft.path,
+        showMenu: true,
+        fail: function () { wx.showToast({ title: '此格式暂不支持预览', icon: 'none' }); },
+      });
+      return;
+    }
+    wx.showToast({ title: '原件不可用', icon: 'none' });
   },
 
   openSection: function (e) {
