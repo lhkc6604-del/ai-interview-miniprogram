@@ -458,7 +458,6 @@ body {
 .resume-desc.file { color: #c3d98a; font-weight: 600; }
 .resume-del { flex: none; width: 20px; height: 20px; font-size: 19px; color: rgba(255,255,255,.6); line-height: 20px; text-align: center; margin-right: 3px; }
 .resume-arrow { font-size: 28px; color: rgba(255,255,255,.5); margin-left: 5px; line-height: 1; }
-.resume-divider { height: 1px; background: rgba(255,255,255,.14); }
 .resume-note { margin: 9px 4px 0; }
 .resume-note span { font-size: 10px; color: var(--muted); line-height: 1.5; }
 .prepare-page .info-card { display: flex; align-items: flex-start; margin-top: 20px; background: #eef2e4; border-radius: 14px; padding: 15px 16px; }
