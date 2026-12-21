@@ -23,7 +23,15 @@ function build() {
     throw new Error('未找到小程序 utils 目录：' + UTILS);
   }
 
-  const bank = expose(readModule('question-bank.js'), 'bank');
+  // 岗位数据源：positions.json。小程序端用 require('./positions.json') 读取，
+  // 浏览器端没有 require，这里把该表达式替换为内联 JSON 字面量。
+  const positionsRaw = fs.readFileSync(path.join(UTILS, 'positions.json'), 'utf8');
+  const positions = JSON.parse(positionsRaw);
+  const bankSrc = readModule('question-bank.js').replace(
+    /require\(['"]\.\/positions\.json['"]\)\.groups/,
+    JSON.stringify(positions.groups)
+  );
+  const bank = expose(bankSrc, 'bank');
   const ai = expose(readModule('ai-engine.js'), 'ai');
   const storeSrc = expose(readModule('history-store.js'), 'store');
 
@@ -48,6 +56,7 @@ window.wx = window.wx || {
     '// 数据源：ai-interview-miniprogram/utils/*',
     '// 生成时间：' + new Date().toISOString(),
     'window.AppData = window.AppData || {};',
+    'window.AppData.positions = ' + JSON.stringify(positions) + ';',
     wxShim,
   ].join('\n');
 
