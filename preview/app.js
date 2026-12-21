@@ -179,18 +179,18 @@
     dataPromise.then(function (data) {
       return pdfjs.getDocument({ data: new Uint8Array(data), useSystemFonts: true, disableFontFace: true }).promise;
     }).then(function (pdf) {
-      // 只渲染前 3 页，避免过多请求
+      // 只渲染前 3 页，避免过多请求；scale 提高到 2 提升中文小字识别率
       var n = Math.min(pdf.numPages, 3);
       var jobs = [];
       for (var p = 1; p <= n; p++) {
         jobs.push(pdf.getPage(p).then(function (page) {
-          var viewport = page.getViewport({ scale: 1.5 });
+          var viewport = page.getViewport({ scale: 2 });
           var canvas = document.createElement('canvas');
           canvas.width = Math.floor(viewport.width);
           canvas.height = Math.floor(viewport.height);
           var ctx = canvas.getContext('2d');
           return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function () {
-            return canvas.toDataURL('image/jpeg', 0.9).split(',')[1] || '';
+            return canvas.toDataURL('image/jpeg', 0.92).split(',')[1] || '';
           });
         }));
       }
@@ -200,6 +200,22 @@
     }).catch(function (e) {
       cb(e);
     });
+  }
+
+  // 识别结果质量校验：避免只提取到一个空标题（如 "Personal resume"）就当成功。
+  // 真实简历至少有一个大项且含有实质内容；空大项/极少内容视为质量不达标，触发降级。
+  function isProfileUsable(profile) {
+    if (!profile || !Array.isArray(profile.sections) || !profile.sections.length) return false;
+    var totalItems = 0;
+    var totalChars = 0;
+    profile.sections.forEach(function (s) {
+      var items = Array.isArray(s.items) ? s.items : [];
+      totalItems += items.length;
+      items.forEach(function (it) { totalChars += String(it).length; });
+    });
+    if (totalItems < 1 || totalChars < 20) return false;
+    if (profile.sections.length === 1 && totalChars < 30) return false;
+    return true;
   }
 
   // 通用文本对话：实战面试出题/追问/评分复用云端客户端。
@@ -761,11 +777,50 @@
       updateRecognizeVisual();
     }, 460);
 
-    var runParse = function () {
+    // 把 PDF 渲染成图片，走视觉模型链路（中文/图形化标题都能读）
+    var fallbackToImages = function (tip, failMsg) {
+      state.recognizeTip = tip;
+      updateRecognizeVisual();
+      renderPdfImages(
+        { arrayBuffer: draft.arrayBuffer, base64: draft.base64, url: draft.url },
+        function (e2, images) {
+          if (token !== state.recognizeToken) return;
+          if (e2 || !images || !images.length) {
+            stopRecognizeTimers();
+            state.recognizeError = failMsg || '这份 PDF 没有可识别内容，请改上传截图';
+            renderResumeRecognizing(true);
+            return;
+          }
+          // 清掉文字源，强制 parseResume 走图片链路
+          draft.images = images;
+          draft.text = '';
+          runParse(true, true);
+        }
+      );
+    };
+
+    // fromImage=true 表示当前已是图片链路，质量不达标时不再重复降级，直接判失败
+    var runParse = function (allowFallback, fromImage) {
       parser.parseResume(draft, function (err, profile, meta) {
         stopRecognizeTimers();
         if (token !== state.recognizeToken) return;
         if (err) { state.recognizeError = err.message || '识别失败'; renderResumeRecognizing(true); return; }
+
+        // 质量校验：文本链路若只提到空标题/极少内容，自动降级到图片链路重识别
+        if (allowFallback && !isProfileUsable(profile) && draft.kind === 'file') {
+          var canRender = draft.arrayBuffer || draft.base64 || draft.url;
+          if (canRender) {
+            fallbackToImages('文字层内容不足，正在转为图片重新识别…', '文字层内容不足且图片转换失败，请改上传截图');
+            return;
+          }
+        }
+        // 图片链路仍质量不达标 → 明确失败，不展示空结果
+        if (fromImage && !isProfileUsable(profile)) {
+          state.recognizeError = '没能从简历里读出有效内容，请上传更清晰的 PDF 或截图';
+          renderResumeRecognizing(true);
+          return;
+        }
+
         var isText = meta && meta.source === 'text';
         state.resumeProfile = Object.assign({}, profile, {
           source: isText ? 'file' : 'image',
@@ -791,51 +846,23 @@
         function (err, text) {
           if (token !== state.recognizeToken) return;
           if (err) {
-            // 文字提取失败：再尝试渲染成图片走视觉链路（兼容特殊 PDF）
-            renderPdfImages(
-              { arrayBuffer: draft.arrayBuffer, base64: draft.base64, url: draft.url },
-              function (e2, images) {
-                if (token !== state.recognizeToken) return;
-                if (e2 || !images || !images.length) {
-                  stopRecognizeTimers();
-                  state.recognizeError = (err && err.message) || '文档读取失败';
-                  renderResumeRecognizing(true);
-                  return;
-                }
-                draft.images = images;
-                runParse();
-              }
-            );
+            // 文字提取失败：渲染成图片走视觉链路（兼容特殊 PDF）
+            fallbackToImages('正在读取文档图片…', (err && err.message) || '文档读取失败');
             return;
           }
           var trimmed = String(text || '').trim();
           if (trimmed) {
-            // 有文字层：走文本模型结构化
+            // 有文字层：走文本模型结构化；结果质量不达标会自动降级到图片
             draft.text = text;
-            runParse();
+            runParse(true, false);
           } else {
             // 图片型 PDF（扫描件/截图转PDF）无文字层：渲染成图片走视觉模型
-            state.recognizeTip = '简历是图片版，正在转为图片识别…';
-            updateRecognizeVisual();
-            renderPdfImages(
-              { arrayBuffer: draft.arrayBuffer, base64: draft.base64, url: draft.url },
-              function (e2, images) {
-                if (token !== state.recognizeToken) return;
-                if (e2 || !images || !images.length) {
-                  stopRecognizeTimers();
-                  state.recognizeError = '这份 PDF 没有可识别内容，请改上传截图';
-                  renderResumeRecognizing(true);
-                  return;
-                }
-                draft.images = images;
-                runParse();
-              }
-            );
+            fallbackToImages('简历是图片版，正在转为图片识别…', '这份 PDF 没有可识别内容，请改上传截图');
           }
         }
       );
     } else {
-      runParse();
+      runParse(false, false);
     }
   }
 
