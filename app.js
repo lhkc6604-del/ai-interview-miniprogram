@@ -7,6 +7,8 @@ App({
     appName: 'AI 模拟面试',
     lastReport: null,
     lastParams: null,
+    resumeDraft: null,
+    resumeProfile: null,
   },
 
   onLaunch: function () {
