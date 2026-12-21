@@ -37,6 +37,7 @@ function build() {
   const parser = expose(readModule('resume-parser.js'), 'resumeParser');
   const practical = expose(readModule('practical-engine.js'), 'practicalEngine');
   const resumeStore = expose(readModule('resume-store.js'), 'resumeStore');
+  const pdfText = expose(readModule('pdf-text.js'), 'pdfText');
 
   // 为 history-store 注入浏览器版 wx 存储垫片（localStorage）
   const wxShim = `
@@ -63,7 +64,7 @@ window.wx = window.wx || {
     wxShim,
   ].join('\n');
 
-  const output = [banner, '\n// ===== question-bank =====\n', bank, '\n// ===== ai-engine =====\n', ai, '\n// ===== history-store =====\n', storeSrc, '\n// ===== resume-parser =====\n', parser, '\n// ===== practical-engine =====\n', practical, '\n// ===== resume-store =====\n', resumeStore].join('\n');
+  const output = [banner, '\n// ===== question-bank =====\n', bank, '\n// ===== ai-engine =====\n', ai, '\n// ===== history-store =====\n', storeSrc, '\n// ===== resume-parser =====\n', parser, '\n// ===== practical-engine =====\n', practical, '\n// ===== resume-store =====\n', resumeStore, '\n// ===== pdf-text =====\n', pdfText].join('\n');
 
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, output, 'utf8');
