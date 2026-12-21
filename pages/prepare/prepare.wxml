@@ -24,6 +24,7 @@
       <view class="resume-del" wx:if="{{resumeName}}" catchtap="clearResume">×</view>
       <view class="resume-arrow">›</view>
     </view>
+    <view class="resume-privacy">简历仅用于本次练习，严格保护隐私</view>
   </view>
 
   <view class="bottom-bar">
