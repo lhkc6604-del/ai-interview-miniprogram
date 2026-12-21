@@ -37,14 +37,6 @@
         <view class="arrow-circle"><text class="arrow">›</text></view>
       </view>
     </view>
-
-    <view class="home-stats">
-      <text>已练习 {{stats.count}} 场</text>
-      <text class="stat-dot">·</text>
-      <text>最高 {{stats.best}} 分</text>
-      <text class="stat-dot">·</text>
-      <text>平均 {{stats.average}} 分</text>
-    </view>
   </view>
 </view>
 
