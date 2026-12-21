@@ -1,7 +1,7 @@
 .profile-page {
   min-height: 100vh;
   background: #f5f6f2;
-  padding: 32rpx 32rpx 220rpx;
+  padding: 32rpx 32rpx 48rpx;
   box-sizing: border-box;
 }
 .top-card {
@@ -151,14 +151,10 @@
 }
 
 .bottom-bar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
   display: flex;
   gap: 16rpx;
-  padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, #f5f6f2 70%, transparent);
+  margin-top: 32rpx;
+  padding: 0 0 calc(8rpx + env(safe-area-inset-bottom));
 }
 .btn-ghost, .btn-danger, .btn-primary {
   height: 88rpx;
