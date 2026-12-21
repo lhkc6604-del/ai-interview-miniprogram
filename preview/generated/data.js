@@ -1,6 +1,6 @@
 // 本文件由 preview/sync-data.js 自动生成，请勿手动修改。
 // 数据源：ai-interview-miniprogram/utils/*
-// 生成时间：2026-12-21T13:08:37.299Z
+// 生成时间：2026-12-21T13:25:46.134Z
 window.AppData = window.AppData || {};
 window.AppData.positions = {"groups":[{"id":"tech","name":"技术研发","icon":"</>","color":"#EEF2FF","accent":"#4F46E5","children":[{"id":"fe","name":"前端开发工程师","bank":"frontend"},{"id":"web","name":"Web 前端工程师","bank":"frontend"},{"id":"mini","name":"小程序工程师","bank":"frontend"},{"id":"full","name":"全栈工程师（前端向）","bank":"frontend"}]},{"id":"product","name":"产品设计","icon":"◈","color":"#EFF6FF","accent":"#2563EB","children":[{"id":"pm","name":"产品经理","bank":"product"},{"id":"gpm","name":"增长产品经理","bank":"product"},{"id":"bpm","name":"B 端产品经理","bank":"product"},{"id":"ur","name":"用户研究员","bank":"product"}]},{"id":"data","name":"数据智能","icon":"▤","color":"#ECFEFF","accent":"#0891B2","children":[{"id":"da","name":"数据分析师","bank":"data"},{"id":"ba","name":"商业分析师","bank":"data"},{"id":"bi","name":"BI 工程师","bank":"data"},{"id":"do","name":"数据运营","bank":"data"}]},{"id":"operation","name":"市场运营","icon":"✦","color":"#FEF3EC","accent":"#EA580C","children":[{"id":"op","name":"运营策划","bank":"operation"},{"id":"uo","name":"用户运营","bank":"operation"},{"id":"co","name":"内容运营","bank":"operation"},{"id":"go","name":"增长运营","bank":"operation"}]}]};
 
@@ -784,9 +784,33 @@ function hasValue(v) {
   return String(v).trim() !== '';
 }
 
-// 按 profile 里实际有值的字段，动态生成板块列表。
+// 按 profile 生成板块列表。
+// 优先使用 AI 识别出的真实大项（profile.sections），旧的扁平字段数据回退到固定板块。
 function buildSections(profile) {
   if (!profile) return [];
+
+  // 优先：真实大项（AI 按简历原文提取的 title + items）
+  if (Array.isArray(profile.sections) && profile.sections.length) {
+    return profile.sections.map(function (sec, idx) {
+      var title = String(sec.title || '').trim();
+      var items = Array.isArray(sec.items) ? sec.items : [];
+      // summary 取前两条要点，超长截断
+      var summaryParts = items.slice(0, 2).map(function (v) {
+        var s = String(v);
+        return s.length > 22 ? s.slice(0, 22) + '…' : s;
+      });
+      return {
+        key: 'sec_' + idx,          // 真实大项用 sec_ 前缀，编辑页据此区分
+        type: 'real',
+        title: title,
+        icon: title.charAt(0) || '项',
+        count: items.length,
+        summary: summaryParts.join(' · ') + (items.length > 2 ? ' …' : ''),
+      };
+    });
+  }
+
+  // 回退：旧扁平字段数据（历史存档 / 手动填写）
   var sections = [];
   SECTION_DEFS.forEach(function (def) {
     var present = def.fields.filter(function (f) { return hasValue(profile[f.key]); });
@@ -799,6 +823,7 @@ function buildSections(profile) {
     });
     sections.push({
       key: def.key,
+      type: 'legacy',
       title: def.title,
       icon: def.icon,
       count: present.length,
@@ -808,68 +833,86 @@ function buildSections(profile) {
   return sections;
 }
 
+// 编辑页读取某个板块的原始内容（真实大项返回 title+items；旧板块返回字段定义+值）
+function getSectionForEdit(profile, key) {
+  if (!profile || !key) return null;
+  if (key.indexOf('sec_') === 0) {
+    var idx = parseInt(key.slice(4), 10);
+    var sec = (profile.sections || [])[idx];
+    if (!sec) return null;
+    return {
+      type: 'real',
+      index: idx,
+      title: sec.title,
+      items: (sec.items || []).slice(),
+    };
+  }
+  var def = SECTION_DEFS.find(function (d) { return d.key === key; });
+  if (!def) return null;
+  return { type: 'legacy', def: def };
+}
+
 // ---------- 真实识别：云端视觉模型 ----------
 
 // 视觉模型 system prompt。要求严格按图提取，字段缺失留空，不编造。
 var RESUME_SYSTEM_PROMPT = [
-  '你是一个严谨的简历信息提取助手。用户会给你一张简历图片（照片或截图）。',
-  '请仔细识别图片中的真实文字内容，只提取图片上实际存在的信息，绝对不要编造、猜测或补充不存在的字段。',
-  '简历里有哪个板块、哪些字段，就填哪些；图片上没有的信息，字符串字段填空字符串 ""，skills 字段填空数组 []。',
-  '只输出一个 JSON 对象，不要输出任何解释、注释或 Markdown 代码块标记。JSON 字段如下：',
+  '你是一个严谨的简历结构提取助手。用户会给你一张简历图片（照片或截图）。',
+  '',
+  '【最重要】按简历里真实出现的"大项标题"逐块提取，不要套用固定字段模板。',
+  '请先通读整张图，识别这份简历实际划分成哪几个大项（例如：基本信息 / 教育背景 / 实习经历 / 项目经历 / 技能特长 / 自我评价 / 荣誉奖项 等，以图片真实标题为准）。',
+  '然后把每个大项下面的描述内容原样提取出来。简历里有几个大项就输出几个，不多不少；标题必须用图片上的原文，不要改写、不要翻译、不要编造不存在的大项。',
+  '',
+  '输出一个 JSON 对象，只包含两个顶层字段：',
   '{',
-  '  "name": "姓名",',
-  '  "gender": "性别（男/女，无法判断填空字符串）",',
-  '  "age": "年龄（数字文本）",',
-  '  "phone": "手机号",',
-  '  "email": "邮箱",',
-  '  "education": "学历（大专/本科/硕士/博士，无法判断填空字符串）",',
-  '  "school": "学校名称",',
-  '  "major": "专业",',
-  '  "experienceYears": "工作年限，如 5年",',
-  '  "targetPosition": "求职意向岗位",',
-  '  "summary": "个人简介/自我评价原文，尽量完整",',
-  '  "projects": "项目/工作经历原文，尽量完整，多项用换行分隔",',
-  '  "skills": ["技能1", "技能2"]',
+  '  "sections": [',
+  '    { "title": "大项标题原文", "items": ["该大项下的描述1", "描述2"] },',
+  '    ...',
+  '  ],',
+  '  "profile": { "name": "...", "skills": ["..."] }',
   '}',
-  '注意：phone/email 等隐私信息如果图片上没有，就填空字符串，不要编造。',
-  '再次强调：只输出纯 JSON 对象本身，不要任何多余文字。',
+  '说明：',
+  '- sections 是核心：每个大项一个对象，title 用图片上真实的大项名称；items 是该大项下面的描述要点数组，尽量保留原文和时间/数字，一行/一条为一个元素。',
+  '- 只有大项标题没有细项时，把标题下的整段文字作为 items 的一个元素。',
+  '- profile 只放两个兼容字段：name（姓名，认不出填空字符串）、skills（技能数组，认不出填空数组）。',
+  '- 绝对不要编造图片上不存在的内容；某项认不清就少写，不要猜。',
+  '只输出纯 JSON 对象本身，不要任何解释、注释或 Markdown 代码块标记。',
 ].join('\n');
 
-var RESUME_USER_PROMPT = '请严格按图片内容提取简历信息，输出 JSON。';
+var RESUME_USER_PROMPT = '请按图片里真实的大项标题分块提取，输出 JSON。';
 
 // 文本版 system prompt：PDF 走文字提取后，用文本模型结构化。
 // 输出字段与图片版完全一致，保证两条链路结果格式统一。
 var RESUME_TEXT_SYSTEM_PROMPT = [
-  '你是一个严谨的简历信息提取助手。用户会给你一段从简历文件（PDF/Word/文本）中提取出来的纯文字。',
-  '请只根据这段文字里真实出现的信息做结构化，绝对不要编造、猜测或补充原文不存在的字段。',
-  '文字里有哪个板块、哪些信息就填哪些；没有的字符串字段填空字符串 ""，skills 字段填空数组 []。',
-  '输出格式与字段必须与图片识别完全一致，只输出一个 JSON 对象，不要解释、注释或 Markdown 代码块标记：',
+  '你是一个严谨的简历结构提取助手。用户会给你一段从简历文件（PDF/Word/文本）中提取出来的纯文字。',
+  '',
+  '【最重要】按简历里真实出现的"大项标题"逐块提取，不要套用固定字段模板。',
+  '请先通读这段文字，识别这份简历实际划分成哪几个大项（例如：基本信息 / 教育背景 / 实习经历 / 项目经历 / 技能特长 / 自我评价 / 荣誉奖项 等，以原文真实标题为准）。',
+  '然后把每个大项下面的描述内容原样提取出来。简历里有几个大项就输出几个，不多不少；标题必须用原文，不要改写、不要编造不存在的大项。',
+  '',
+  '输出一个 JSON 对象，只包含两个顶层字段：',
   '{',
-  '  "name": "姓名",',
-  '  "gender": "性别（男/女，无法判断填空字符串）",',
-  '  "age": "年龄（数字文本）",',
-  '  "phone": "手机号",',
-  '  "email": "邮箱",',
-  '  "education": "学历（大专/本科/硕士/博士，无法判断填空字符串）",',
-  '  "school": "学校名称",',
-  '  "major": "专业",',
-  '  "experienceYears": "工作年限，如 5年",',
-  '  "targetPosition": "求职意向岗位",',
-  '  "summary": "个人简介/自我评价原文，尽量完整",',
-  '  "projects": "项目/工作经历原文，尽量完整，多项用换行分隔",',
-  '  "skills": ["技能1", "技能2"]',
+  '  "sections": [',
+  '    { "title": "大项标题原文", "items": ["该大项下的描述1", "描述2"] },',
+  '    ...',
+  '  ],',
+  '  "profile": { "name": "...", "skills": ["..."] }',
   '}',
-  '再次强调：只输出纯 JSON 对象本身，不要任何多余文字，不要编造文字里没有的信息。',
+  '说明：',
+  '- sections 是核心：每个大项一个对象，title 用原文里真实的大项名称；items 是该大项下面的描述要点数组，尽量保留原文和时间/数字。',
+  '- 只有大项标题没有细项时，把标题下的整段文字作为 items 的一个元素。',
+  '- profile 只放两个兼容字段：name（姓名，认不出填空字符串）、skills（技能数组，认不出填空数组）。',
+  '- 绝对不要编造原文里不存在的内容；某项认不清就少写，不要猜。',
+  '输出格式与图片识别完全一致。只输出纯 JSON 对象本身，不要任何解释、注释或 Markdown 代码块标记。',
 ].join('\n');
 
-var RESUME_TEXT_USER_PREFIX = '请严格按下面这段文字提取简历信息，只输出 JSON：\n';
+var RESUME_TEXT_USER_PREFIX = '请按下面文字里真实的大项标题分块提取，只输出 JSON：\n';
 
-// 把模型返回的文本解析成扁平 profile（容错：去代码块标记、多余文字）。
+// 把模型返回的文本解析成 profile（容错：去代码块标记、多余文字、中文引号）。
+// 新格式：{ sections:[{title,items}], profile:{name,skills} }
+// 旧格式：{ name, gender, ... } 扁平字段（兼容历史存档与旧模型输出）
 function parseResumeText(text) {
   var raw = String(text || '').trim();
-  // 去掉 ```json ... ``` 包裹
   raw = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
-  // 截取第一个 { 到最后一个 }
   var start = raw.indexOf('{');
   var end = raw.lastIndexOf('}');
   if (start >= 0 && end > start) raw = raw.slice(start, end + 1);
@@ -878,20 +921,52 @@ function parseResumeText(text) {
   try {
     obj = JSON.parse(raw);
   } catch (e) {
-    return null;
+    // 中文引号容错
+    try {
+      obj = JSON.parse(raw.replace(/[“”]/g, '"').replace(/[‘’]/g, "'"));
+    } catch (e2) {
+      return null;
+    }
   }
+
+  // ---------- 真实大项（核心结构） ----------
+  var sections = [];
+  var srcSections = obj.sections;
+  if (Array.isArray(srcSections)) {
+    srcSections.forEach(function (s) {
+      if (!s || typeof s !== 'object') return;
+      var title = String(s.title == null ? '' : s.title).trim();
+      if (!title) return;
+      var items = [];
+      var srcItems = s.items;
+      if (Array.isArray(srcItems)) {
+        srcItems.forEach(function (it) {
+          var v = Array.isArray(it) ? it.join(' ') : String(it == null ? '' : it).trim();
+          if (v) items.push(v);
+        });
+      } else if (srcItems != null && String(srcItems).trim()) {
+        items.push(String(srcItems).trim());
+      }
+      sections.push({ title: title, items: items });
+    });
+  }
+
+  // ---------- 扁平字段（兼容：实战面试 / 存档 / 旧数据） ----------
+  var flat = (obj.profile && typeof obj.profile === 'object') ? obj.profile : obj;
   var profile = {};
   PROFILE_KEYS.forEach(function (k) {
-    var v = obj[k];
+    var v = flat[k];
     if (v === undefined || v === null) { profile[k] = ''; return; }
     profile[k] = String(v).trim();
   });
-  var skills = obj.skills;
+  var skills = flat.skills;
   if (Array.isArray(skills)) {
     profile.skills = skills.map(function (s) { return String(s).trim(); }).filter(Boolean);
   } else {
     profile.skills = [];
   }
+
+  profile.sections = sections;
   return profile;
 }
 
@@ -981,6 +1056,7 @@ window.AppData.resumeParser = {
   RESUME_TEXT_USER_PREFIX: RESUME_TEXT_USER_PREFIX,
   emptyProfile: emptyProfile,
   buildSections: buildSections,
+  getSectionForEdit: getSectionForEdit,
   hasValue: hasValue,
   resolveOptions: resolveOptions,
   SECTION_DEFS: SECTION_DEFS,
@@ -1032,9 +1108,24 @@ function extractJSON(text) {
 
 function safeStr(v) { return v == null ? '' : String(v).trim(); }
 
-// 把 profile（扁平字段 + 板块结构）压成给模型看的简明文本
+// 把 profile 压成给模型看的简明文本。
+// 优先使用 AI 识别出的真实大项（title + items），否则回退扁平字段。
 function profileToText(profile) {
   if (!profile) return '（未提供简历信息）';
+
+  // 优先：真实大项
+  if (Array.isArray(profile.sections) && profile.sections.length) {
+    var blocks = [];
+    profile.sections.forEach(function (sec) {
+      var title = safeStr(sec && sec.title);
+      var items = Array.isArray(sec && sec.items) ? sec.items : [];
+      var body = items.map(safeStr).filter(Boolean).join('；');
+      if (title || body) blocks.push('【' + (title || '其他') + '】' + body);
+    });
+    if (blocks.length) return blocks.join('\n');
+  }
+
+  // 回退：旧扁平字段
   var lines = [];
   var map = [
     ['name', '姓名'], ['gender', '性别'], ['age', '年龄'],
