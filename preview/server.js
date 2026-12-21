@@ -152,6 +152,79 @@ const server = http.createServer(async function (req, res) {
     return;
   }
 
+  // ===== 管理后台通用数据 API =====
+  // /api/admin  -> 读写整个数据仓库
+  // /api/admin/:key -> 读写单个集合（users/interviews/plans/codes/aiConfig/admins/permissions/settings/stats）
+  // /api/questions -> 读写题库 question-data.json
+  const ADMIN_FILE = path.join(ROOT, 'data', 'admin-data.json');
+  const QUESTIONS_FILE = path.join(MINI_ROOT, 'utils', 'question-data.json');
+
+  function loadAdmin() {
+    return JSON.parse(fs.readFileSync(ADMIN_FILE, 'utf8'));
+  }
+  function saveAdmin(obj) {
+    try { fs.copyFileSync(ADMIN_FILE, ADMIN_FILE + '.bak'); } catch (e) {}
+    fs.writeFileSync(ADMIN_FILE, JSON.stringify(obj, null, 2) + '\n', 'utf8');
+  }
+
+  if (req.url.indexOf('/api/admin') === 0 || req.url.indexOf('/api/questions') === 0) {
+    const isQuestions = req.url.indexOf('/api/questions') === 0;
+    const file = isQuestions ? QUESTIONS_FILE : ADMIN_FILE;
+    const urlNoQuery = req.url.split('?')[0];
+    const parts = urlNoQuery.split('/').filter(Boolean); // ['api','admin',key?]
+    const key = isQuestions ? null : (parts[2] || null);
+
+    if (req.method === 'GET') {
+      try {
+        const all = JSON.parse(fs.readFileSync(file, 'utf8'));
+        jsonResponse(res, 200, key ? { ok: true, key: key, data: all[key] } : { ok: true, data: all });
+      } catch (e) {
+        jsonResponse(res, 500, { ok: false, error: e.message });
+      }
+      return;
+    }
+    if (req.method === 'POST') {
+      try {
+        const raw = await readBody(req);
+        const payload = JSON.parse(raw);
+        if (isQuestions) {
+          if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+            jsonResponse(res, 400, { ok: false, error: '题库格式错误' }); return;
+          }
+          try { fs.copyFileSync(file, file + '.bak'); } catch (e) {}
+          fs.writeFileSync(file, JSON.stringify(payload, null, 2) + '\n', 'utf8');
+          sync.build();
+          broadcast('reload', { reason: '题库已更新' });
+          console.log('[api] 题库已保存并同步');
+          jsonResponse(res, 200, { ok: true });
+        } else if (key) {
+          // 单集合写入：payload 直接是该集合的值
+          const all = loadAdmin();
+          all[key] = payload;
+          saveAdmin(all);
+          broadcast('admin-update', { key: key });
+          console.log('[api] 后台数据已更新：' + key);
+          jsonResponse(res, 200, { ok: true, key: key });
+        } else {
+          // 整库写入
+          if (!payload || typeof payload !== 'object') {
+            jsonResponse(res, 400, { ok: false, error: '数据格式错误' }); return;
+          }
+          saveAdmin(payload);
+          sync.build();
+          broadcast('admin-update', { key: 'all' });
+          console.log('[api] 后台数据仓库已保存');
+          jsonResponse(res, 200, { ok: true });
+        }
+      } catch (e) {
+        jsonResponse(res, 500, { ok: false, error: e.message });
+      }
+      return;
+    }
+    jsonResponse(res, 405, { ok: false, error: 'Method Not Allowed' });
+    return;
+  }
+
   serveStatic(req, res);
 });
 
