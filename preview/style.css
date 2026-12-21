@@ -459,6 +459,16 @@ body {
 .resume-del { flex: none; width: 20px; height: 20px; font-size: 19px; color: rgba(255,255,255,.6); line-height: 20px; text-align: center; margin-right: 3px; }
 .resume-arrow { font-size: 28px; color: rgba(255,255,255,.5); margin-left: 5px; line-height: 1; }
 .resume-privacy { border-top: 1px solid rgba(255,255,255,.12); padding: 9px 0 10px; font-size: 11px; color: #a9bd85; text-align: center; }
+/* 已保存简历卡（方案 A） */
+.saved-head { display: flex; align-items: center; padding: 15px 0 10px; cursor: pointer; }
+.saved-title-row { display: flex; align-items: center; gap: 6px; }
+.saved-badge { font-size: 9px; color: #2f3d2a; background: #c3d98a; padding: 2px 6px; border-radius: 999px; font-weight: 600; }
+.saved-meta { margin-top: 4px; font-size: 10px; color: #a9bd85; }
+.saved-actions { display: flex; align-items: center; gap: 8px; padding: 0 0 12px; }
+.saved-btn { flex: 1; font-size: 12px; font-weight: 600; border-radius: 20px; padding: 9px 0; margin: 0; line-height: 1.4; cursor: pointer; border: none; }
+.saved-btn.primary { background: #c3d98a; color: #2f3d2a; }
+.saved-btn.ghost { background: rgba(255,255,255,.12); color: #fff; }
+.saved-del { flex: none; font-size: 11px; color: #e0a89a; padding: 4px 2px; cursor: pointer; }
 .resume-note { margin: 9px 4px 0; }
 .resume-note span { font-size: 10px; color: var(--muted); line-height: 1.5; }
 .prepare-page .info-card { display: flex; align-items: flex-start; margin-top: 20px; background: #eef2e4; border-radius: 14px; padding: 15px 16px; }
