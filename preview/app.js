@@ -1,0 +1,464 @@
+// H5 实时预览版逻辑：与小程序页面行为一致，数据来自 AppData（由 sync-data.js 自动同步）
+(function () {
+  'use strict';
+
+  var bank = window.AppData.bank;
+  var ai = window.AppData.ai;
+  var store = window.AppData.store;
+
+  var state = {
+    tab: 'home',
+    view: 'home',            // home | setup
+    selectedPosition: 'frontend',
+    selectedDifficulty: 'basic',
+    // 面试运行时
+    iv: null,
+    // 报告当前记录
+    report: null,
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var viewport = $('viewport');
+  var navTitle = $('navTitle');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  // ---------- 通用 UI ----------
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1800);
+  }
+
+  function showModal(opts) {
+    $('modalTitle').textContent = opts.title || '';
+    $('modalContent').textContent = opts.content || '';
+    var actions = $('modalActions');
+    actions.innerHTML = '';
+    (opts.buttons || [{ text: '知道了', primary: true }]).forEach(function (b) {
+      var btn = document.createElement('button');
+      btn.className = 'modal-btn ' + (b.primary ? 'primary' : 'ghost');
+      btn.textContent = b.text;
+      btn.onclick = function () { hideModal(); if (b.onClick) b.onClick(); };
+      actions.appendChild(btn);
+    });
+    $('modalMask').classList.add('show');
+  }
+  function hideModal() { $('modalMask').classList.remove('show'); }
+  $('modalMask').addEventListener('click', function (e) { if (e.target === this) hideModal(); });
+
+  // ---------- 路由 / 页面切换 ----------
+  function setTab(tab, skipNav) {
+    state.tab = tab;
+    document.querySelectorAll('.tab-item').forEach(function (el) {
+      el.classList.toggle('active', el.dataset.tab === tab);
+    });
+    var titles = { home: 'AI面试', history: '面试记录', profile: '我的', interview: '模拟面试', report: '面试报告' };
+    navTitle.textContent = titles[tab] || 'AI面试';
+
+    ['home', 'interview', 'report', 'history', 'profile'].forEach(function (p) {
+      $('page-' + p).classList.toggle('active', p === tab);
+    });
+    viewport.scrollTop = 0;
+
+    if (tab === 'home') renderHome();
+    else if (tab === 'history') renderHistory();
+    else if (tab === 'profile') renderProfile();
+    else if (tab === 'report') renderReport();
+    if (!skipNav) { /* hash 更新在 navigate 内处理 */ }
+  }
+
+  document.querySelectorAll('.tab-item').forEach(function (el) {
+    el.addEventListener('click', function () { navigate(el.dataset.tab); });
+  });
+
+  function navigate(route, params) {
+    var hash = '#' + route + (params ? '?' + params : '');
+    if (location.hash === hash) { applyRoute(); return; }
+    location.hash = hash;
+  }
+
+  function parseHash() {
+    var h = location.hash.replace(/^#/, '') || 'home';
+    var parts = h.split('?');
+    var route = parts[0];
+    var query = {};
+    (parts[1] || '').split('&').forEach(function (kv) {
+      if (!kv) return;
+      var arr = kv.split('=');
+      query[decodeURIComponent(arr[0])] = decodeURIComponent(arr[1] || '');
+    });
+    return { route: route, query: query };
+  }
+
+  function applyRoute() {
+    var r = parseHash();
+    var route = r.route;
+    if (route === 'interview') {
+      startInterview(r.query.position, r.query.difficulty);
+    } else if (route === 'report') {
+      var rec = store.get(r.query.id) || window.__lastReport;
+      state.report = rec || null;
+      setTab('report');
+      if (!rec) toast('未找到报告数据');
+    } else {
+      if (route === 'home') { state.view = 'home'; }
+      setTab(route);
+    }
+  }
+  window.addEventListener('hashchange', applyRoute);
+
+  // ---------- 首页 ----------
+  function renderHome() {
+    var stats = store.stats();
+    if (state.view === 'setup') { renderSetup(); return; }
+    var html = ''
+      + '<div class="hero"><img src="/mini-assets/hero-scene.jpg" alt=""><div class="hero-fade"></div></div>'
+      + '<div class="home-content">'
+      + '  <div class="eyebrow-row"><span class="green-dot"></span><span class="eyebrow">AI INTERVIEW</span></div>'
+      + '  <div class="headline"><span class="headline-line">下一场面试，</span><span class="headline-line accent">从容一点。</span></div>'
+      + '  <span class="subtitle">让每一次练习，更接近实战。</span>'
+      + '  <div class="entry-card simulate" id="cardSimulate">'
+      + '    <div class="entry-text"><span class="entry-title">模拟面试</span><span class="entry-desc">选择岗位 开口练习</span></div>'
+      + '    <div class="entry-side"><img class="entry-icon" src="/mini-assets/icon-mic.png" alt=""><span class="arrow-circle"><span class="arrow">›</span></span></div>'
+      + '  </div>'
+      + '  <div class="entry-card practical" id="cardPractice">'
+      + '    <div class="entry-text"><span class="entry-title">实战面试</span><span class="entry-desc">结合简历与JD</span><span class="entry-desc">定制真实面试场景</span></div>'
+      + '    <div class="entry-side"><img class="entry-icon" src="/mini-assets/icon-video.png" alt=""><span class="arrow-circle"><span class="arrow">›</span></span></div>'
+      + '  </div>'
+      + '  <div class="home-stats"><span>已练习 ' + stats.count + ' 场</span><span class="stat-dot">·</span><span>最高 ' + stats.best + ' 分</span><span class="stat-dot">·</span><span>平均 ' + stats.average + ' 分</span></div>'
+      + '</div>';
+    $('page-home').innerHTML = html;
+    $('cardSimulate').onclick = function () { state.view = 'setup'; renderHome(); };
+    $('cardPractice').onclick = function () {
+      showModal({ title: '实战面试', content: '实战面试会结合简历与 JD 定制真实场景，需要接入云 AI 能力。当前版本可先用「模拟面试」开口练习。' });
+    };
+  }
+
+  function renderSetup() {
+    var diff = bank.findDifficulty(state.selectedDifficulty);
+    var count = diff ? diff.count : 5;
+    var minutes = diff ? diff.minutes : 8;
+    var posHtml = bank.POSITIONS.map(function (p) {
+      var active = p.id === state.selectedPosition ? ' active' : '';
+      var check = p.id === state.selectedPosition ? '<span class="position-check">✓</span>' : '';
+      return '<div class="position-card' + active + '" data-id="' + p.id + '">'
+        + '<div class="position-icon" style="background:' + p.color + ';color:' + p.accent + '">' + esc(p.icon) + '</div>'
+        + '<span class="position-name">' + esc(p.name) + '</span>'
+        + '<span class="position-desc">' + esc(p.desc) + '</span>' + check + '</div>';
+    }).join('');
+    var diffHtml = bank.DIFFICULTIES.map(function (d) {
+      var active = d.id === state.selectedDifficulty ? ' active' : '';
+      return '<div class="difficulty-item' + active + '" data-id="' + d.id + '">'
+        + '<span class="difficulty-name">' + esc(d.name) + '</span>'
+        + '<span class="difficulty-desc">' + esc(d.desc) + '</span></div>';
+    }).join('');
+
+    $('page-home').innerHTML = ''
+      + '<div class="setup-page">'
+      + ' <div class="setup-top" id="setupBack"><span class="back-arrow">‹</span><span>返回</span></div>'
+      + ' <span class="setup-title">模拟面试</span>'
+      + ' <span class="setup-subtitle">选好岗位和难度，开始你的练习。</span>'
+      + ' <div class="section-head"><span class="section-title">选择岗位</span><span class="section-note">4 个方向</span></div>'
+      + ' <div class="position-grid">' + posHtml + '</div>'
+      + ' <div class="section-head"><span class="section-title">面试难度</span><span class="section-note">模拟真实面试节奏</span></div>'
+      + ' <div class="difficulty-row">' + diffHtml + '</div>'
+      + ' <div class="info-card"><div class="info-icon">✧</div><div class="info-content">'
+      + '   <span class="info-title">本场面试说明</span>'
+      + '   <span class="info-text">' + count + ' 道精选题目 · 约 ' + minutes + ' 分钟 · 文字作答</span>'
+      + '   <span class="info-text">提交后即时生成多维评分与逐题点评</span>'
+      + ' </div></div>'
+      + ' <div class="bottom-bar"><button class="primary-btn" id="btnStart">开始模拟面试 →</button></div>'
+      + '</div>';
+
+    $('setupBack').onclick = function () { state.view = 'home'; renderHome(); };
+    document.querySelectorAll('.position-card').forEach(function (el) {
+      el.onclick = function () { state.selectedPosition = el.dataset.id; renderSetup(); };
+    });
+    document.querySelectorAll('.difficulty-item').forEach(function (el) {
+      el.onclick = function () { state.selectedDifficulty = el.dataset.id; renderSetup(); };
+    });
+    $('btnStart').onclick = function () {
+      navigate('interview', 'position=' + state.selectedPosition + '&difficulty=' + state.selectedDifficulty);
+    };
+  }
+
+  // ---------- 面试 ----------
+  var ivTimer = null;
+  function startInterview(positionId, difficultyId) {
+    var position = bank.findPosition(positionId) || bank.POSITIONS[0];
+    var difficulty = bank.findDifficulty(difficultyId) || bank.DIFFICULTIES[0];
+    var questions = bank.getQuestions(position.id, difficulty.id);
+
+    state.iv = {
+      positionId: position.id,
+      difficultyId: difficulty.id,
+      positionName: position.name,
+      difficultyName: difficulty.name,
+      questions: questions,
+      answers: [],
+      index: 0,
+      hintVisible: false,
+      thinking: false,
+      startAt: Date.now(),
+    };
+
+    if (ivTimer) clearInterval(ivTimer);
+    ivTimer = setInterval(function () {
+      var el = $('ivTimer');
+      if (el && state.iv) el.textContent = ai.formatDuration(Math.floor((Date.now() - state.iv.startAt) / 1000));
+    }, 1000);
+
+    setTab('interview');
+    renderInterview();
+  }
+
+  function renderInterview() {
+    var iv = state.iv;
+    if (!iv) return;
+    var q = iv.questions[iv.index];
+    var progress = Math.round((iv.index + 1) / iv.questions.length * 100);
+    var isLast = iv.index === iv.questions.length - 1;
+    var hintHtml = iv.hintVisible ? '<div class="iv-hint">' + esc(q.hint) + '</div>' : '';
+
+    $('page-interview').innerHTML = ''
+      + '<div class="iv">'
+      + ' <div class="iv-top"><span class="iv-label">' + esc(iv.positionName) + ' · ' + esc(iv.difficultyName) + '</span>'
+      + '   <span class="iv-timer" id="ivTimer">' + ai.formatDuration(Math.floor((Date.now() - iv.startAt) / 1000)) + '</span>'
+      + '   <span class="iv-exit" id="ivExit">退出</span></div>'
+      + ' <div class="progress-track"><div class="progress-fill" style="width:' + progress + '%"></div></div>'
+      + ' <span class="iv-category">' + esc(q.category) + '</span>'
+      + ' <div class="iv-qnum">第 ' + (iv.index + 1) + ' / ' + iv.questions.length + ' 题</div>'
+      + ' <div class="iv-question">' + esc(q.text) + '</div>'
+      + ' <span class="iv-hint-toggle" id="ivHint">' + (iv.hintVisible ? '收起答题思路 −' : '查看答题思路 ＋') + '</span>'
+      + hintHtml
+      + ' <textarea class="iv-textarea" id="ivAnswer" placeholder="在这里输入你的回答…">' + esc(iv.answers[iv.index] || '') + '</textarea>'
+      + ' <div class="iv-count" id="ivCount">' + (iv.answers[iv.index] || '').trim().length + ' 字</div>'
+      + ' <div class="iv-actions">'
+      + '   <button class="ghost-btn" id="ivSkip">跳过</button>'
+      + '   <button class="main-btn" id="ivSubmit">' + (isLast ? '提交并生成报告' : '提交并进入下一题') + '</button>'
+      + ' </div>'
+      + '</div>'
+      + '<div class="thinking-mask" id="thinkMask"><div class="think-spinner"></div>'
+      + ' <div class="think-text">AI 正在分析你的回答…</div><div class="think-sub">生成点评与评分中</div></div>';
+
+    $('ivHint').onclick = function () { iv.hintVisible = !iv.hintVisible; renderInterview(); };
+    $('ivExit').onclick = function () {
+      showModal({
+        title: '退出面试', content: '确定要退出当前面试吗？本次作答将不会保存。',
+        buttons: [
+          { text: '继续面试', primary: true },
+          { text: '确认退出', onClick: function () { if (ivTimer) clearInterval(ivTimer); navigate('home'); } },
+        ],
+      });
+    };
+    var ta = $('ivAnswer');
+    ta.oninput = function () { $('ivCount').textContent = ta.value.trim().length + ' 字'; };
+    $('ivSkip').onclick = function () { commitAnswer(true); };
+    $('ivSubmit').onclick = function () { commitAnswer(false); };
+  }
+
+  function commitAnswer(skipped) {
+    var iv = state.iv;
+    if (!iv || iv.thinking) return;
+    var answer = ($('ivAnswer') ? $('ivAnswer').value : '') || '';
+    if (!skipped && answer.trim().length < 5) { toast('请先作答，至少写 5 个字'); return; }
+    iv.answers[iv.index] = answer;
+    iv.thinking = true;
+    $('thinkMask').classList.add('show');
+
+    setTimeout(function () {
+      var next = iv.index + 1;
+      if (next >= iv.questions.length) { finishInterview(); return; }
+      iv.index = next;
+      iv.hintVisible = false;
+      iv.thinking = false;
+      renderInterview();
+    }, 750);
+  }
+
+  function finishInterview() {
+    if (ivTimer) clearInterval(ivTimer);
+    var iv = state.iv;
+    var durationSec = Math.floor((Date.now() - iv.startAt) / 1000);
+    var report = ai.generateReport({
+      questions: iv.questions, answers: iv.answers,
+      positionName: iv.positionName, difficultyName: iv.difficultyName, durationSec: durationSec,
+    });
+    var record = {
+      id: String(Date.now()),
+      positionId: iv.positionId, difficultyId: iv.difficultyId,
+      positionName: iv.positionName, difficultyName: iv.difficultyName,
+      date: ai.formatDate(new Date()),
+      totalScore: report.totalScore, grade: report.grade,
+      summary: report.summary, suggestion: report.suggestion,
+      dimensions: report.dimensions, reviews: report.reviews,
+      answeredCount: report.answeredCount, durationSec: durationSec,
+    };
+    store.add(record);
+    window.__lastReport = record;
+    navigate('report', 'id=' + record.id);
+  }
+
+  // ---------- 报告 ----------
+  function renderReport() {
+    var rec = state.report;
+    if (!rec) {
+      $('page-report').innerHTML = '<div class="empty"><div class="empty-icon">◌</div><div class="empty-text">暂无报告数据</div></div>';
+      return;
+    }
+    var pct = rec.totalScore || 0;
+    var dimHtml = (rec.dimensions || []).map(function (d) {
+      return '<div class="dim-row"><div class="dim-head"><span class="dim-name">' + esc(d.name) + '</span><span class="dim-score">' + d.score + '</span></div>'
+        + '<div class="dim-track"><div class="dim-fill" style="width:' + d.score + '%"></div></div></div>';
+    }).join('');
+    var reviewHtml = (rec.reviews || []).map(function (rv, i) {
+      return '<div class="review-item">'
+        + '<div class="review-head" data-i="' + i + '"><div class="review-left"><span class="review-no">' + rv.number + '</span><span class="review-cat">' + esc(rv.category) + '</span></div>'
+        + '<span class="review-score">' + rv.score + ' 分</span></div>'
+        + '<div class="review-body' + (rv.expanded ? ' open' : '') + '" id="rv' + i + '">'
+        + ' <div class="review-q">Q：' + esc(rv.question) + '</div>'
+        + ' <div class="review-label">你的回答</div><div>' + esc(rv.answer || '（未作答）') + '</div>'
+        + ' <div class="review-label">点评</div><div>' + esc(rv.feedback) + '</div>'
+        + ' <div class="review-label">提升建议</div><div>' + esc(rv.improvement) + '</div>'
+        + '</div></div>';
+    }).join('');
+
+    $('page-report').innerHTML = ''
+      + '<div class="report">'
+      + ' <div class="score-hero">'
+      + '   <div class="score-ring" style="--pct:' + pct + '"><div class="score-inner"><span class="score-num">' + pct + '</span><span class="score-unit">综合得分</span></div></div>'
+      + '   <span class="score-grade">' + esc(rec.grade) + '</span>'
+      + '   <div class="score-meta">' + esc(rec.positionName) + ' · ' + esc(rec.difficultyName) + ' · ' + esc(ai.formatDuration(rec.durationSec)) + '</div>'
+      + ' </div>'
+      + ' <div class="card"><div class="card-title">能力维度</div>' + dimHtml + '</div>'
+      + ' <div class="card"><div class="card-title">AI 总评</div><div class="summary-text">' + esc(rec.summary) + '</div><div class="suggest-text">' + esc(rec.suggestion) + '</div></div>'
+      + ' <div class="card"><div class="card-title">逐题点评</div>' + reviewHtml + '</div>'
+      + ' <div class="iv-actions"><button class="ghost-btn" id="rptHome">返回首页</button><button class="main-btn" id="rptAgain">再练一次</button></div>'
+      + '</div>';
+
+    document.querySelectorAll('.review-head').forEach(function (el) {
+      el.onclick = function () { $('rv' + el.dataset.i).classList.toggle('open'); };
+    });
+    $('rptHome').onclick = function () { state.view = 'home'; navigate('home'); };
+    $('rptAgain').onclick = function () {
+      navigate('interview', 'position=' + (rec.positionId || 'frontend') + '&difficulty=' + (rec.difficultyId || 'basic'));
+    };
+  }
+
+  // ---------- 记录 ----------
+  function renderHistory() {
+    var records = store.list();
+    var stats = store.stats();
+    var listHtml;
+    if (!records.length) {
+      listHtml = '<div class="empty"><div class="empty-icon">◷</div><div class="empty-text">还没有练习记录，去完成一场模拟面试吧</div></div>';
+    } else {
+      listHtml = records.map(function (r) {
+        return '<div class="hist-card" data-id="' + r.id + '">'
+          + '<div class="hist-score">' + r.totalScore + '</div>'
+          + '<div class="hist-info"><div class="hist-name">' + esc(r.positionName) + ' · ' + esc(r.difficultyName) + '</div>'
+          + '<div class="hist-date">' + esc(r.date) + ' · ' + esc(ai.formatDuration(r.durationSec)) + '</div></div>'
+          + '<div class="hist-del" data-del="' + r.id + '">✕</div>'
+          + '</div>';
+      }).join('');
+    }
+    $('page-history').innerHTML = ''
+      + '<div class="history">'
+      + ' <div class="hist-title">面试记录</div><div class="hist-sub">每一次练习都算数</div>'
+      + ' <div class="stats-bar">'
+      + '   <div class="stat-cell"><div class="stat-val">' + stats.count + '</div><div class="stat-key">练习场次</div></div>'
+      + '   <div class="stat-cell"><div class="stat-val">' + stats.best + '</div><div class="stat-key">最高分</div></div>'
+      + '   <div class="stat-cell"><div class="stat-val">' + stats.average + '</div><div class="stat-key">平均分</div></div>'
+      + ' </div>'
+      + ' <div class="hist-list">' + listHtml + '</div>'
+      + '</div>';
+
+    document.querySelectorAll('.hist-card').forEach(function (el) {
+      el.onclick = function (e) {
+        if (e.target.dataset.del) {
+          showModal({
+            title: '删除记录', content: '确定删除这条面试记录吗？删除后无法恢复。',
+            buttons: [{ text: '取消', primary: true }, { text: '删除', onClick: function () { store.remove(el.dataset.id); renderHistory(); toast('已删除'); } }],
+          });
+          return;
+        }
+        state.report = store.get(el.dataset.id);
+        navigate('report', 'id=' + el.dataset.id);
+      };
+    });
+  }
+
+  // ---------- 我的 ----------
+  function renderProfile() {
+    var stats = store.stats();
+    $('page-profile').innerHTML = ''
+      + '<div class="profile-page">'
+      + ' <div class="profile-hero"><div class="avatar">龙</div><div><div class="prof-name">龙哥</div><div class="prof-sub">保持练习，离 Offer 更近一步</div></div></div>'
+      + ' <div class="prof-stats">'
+      + '   <div class="ps-card"><div class="ps-val">' + stats.count + '</div><div class="ps-key">练习场次</div></div>'
+      + '   <div class="ps-card"><div class="ps-val">' + stats.best + '</div><div class="ps-key">最高分</div></div>'
+      + '   <div class="ps-card"><div class="ps-val">' + stats.average + '</div><div class="ps-key">平均分</div></div>'
+      + ' </div>'
+      + ' <div class="menu-card">'
+      + '   <div class="menu-row" data-menu="history"><span>面试记录</span><span class="chev">›</span></div>'
+      + '   <div class="menu-row" data-menu="clear"><span>清除本地记录</span><span class="chev">›</span></div>'
+      + '   <div class="menu-row" data-menu="about"><span>关于</span><span class="chev">›</span></div>'
+      + ' </div>'
+      + ' <div class="about-note">AI 模拟面试 · 本地练习版<br>题库与评分逻辑与小程序完全一致</div>'
+      + '</div>';
+    document.querySelectorAll('.menu-row').forEach(function (el) {
+      el.onclick = function () {
+        var m = el.dataset.menu;
+        if (m === 'history') navigate('history');
+        else if (m === 'clear') {
+          showModal({
+            title: '清除记录', content: '将删除本机保存的全部面试记录，删除后无法恢复。',
+            buttons: [{ text: '取消', primary: true }, { text: '确认清除', onClick: function () { store.clear(); renderProfile(); toast('已清除'); } }],
+          });
+        } else if (m === 'about') {
+          showModal({ title: '关于', content: 'AI 模拟面试 · 本地实时预览版。数据来自小程序源码自动同步，修改源码后页面自动刷新。' });
+        }
+      };
+    });
+  }
+
+  // ---------- SSE 自动刷新 ----------
+  function connectEvents() {
+    var status = $('connStatus');
+    try {
+      var es = new EventSource('/events');
+      es.onmessage = function (e) {
+        var data;
+        try { data = JSON.parse(e.data); } catch (err) { return; }
+        if (data.type === 'connected') {
+          status.textContent = '已连接';
+          status.classList.remove('err');
+        } else if (data.type === 'reload') {
+          status.textContent = '已更新 · ' + (data.payload.reason || '');
+          setTimeout(function () { window.location.reload(); }, 400);
+        } else if (data.type === 'error') {
+          status.textContent = '同步出错';
+          status.classList.add('err');
+        }
+      };
+      es.onerror = function () {
+        status.textContent = '连接断开·重试中';
+        status.classList.add('err');
+      };
+    } catch (e) {
+      status.textContent = '预览模式';
+    }
+  }
+
+  // ---------- 启动 ----------
+  applyRoute();
+  connectEvents();
+})();
