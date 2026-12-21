@@ -230,7 +230,7 @@
       + '   <div class="group-col">' + groupHtml + '</div>'
       + '   <div class="child-col">' + childHtml + '</div>'
       + '  </div>'
-      + '  <button class="sheet-btn" id="sheetConfirm">确定 · ' + count + ' 题 / 约 ' + minutes + ' 分钟</button>'
+      + '  <button class="sheet-btn" id="sheetConfirm">确定岗位</button>'
       + ' </div></div>' : '';
 
     $('page-home').innerHTML = ''
