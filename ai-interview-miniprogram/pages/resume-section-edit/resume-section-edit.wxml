@@ -1,0 +1,95 @@
+<view class="edit-page">
+  <view class="edit-head">
+    <view class="edit-head-icon">✎</view>
+    <view>
+      <view class="edit-head-title">{{title}}</view>
+      <view class="edit-head-sub">编辑完成后点保存</view>
+    </view>
+  </view>
+
+  <!-- 真实大项：标题 + 多条描述 -->
+  <block wx:if="{{editType === 'real'}}">
+    <view class="field-list">
+      <view class="field">
+        <text class="field-label">板块名称</text>
+        <input
+          class="field-input"
+          value="{{secTitle}}"
+          bindinput="onTitleInput"
+          placeholder="如：教育背景"
+        />
+      </view>
+      <view class="field">
+        <text class="field-label">板块内容（每行一条，点击直接编辑）</text>
+        <textarea
+          class="field-area content-area"
+          value="{{itemsText}}"
+          bindinput="onItemsTextInput"
+          placeholder="输入板块内容，每行一条"
+          maxlength="4000"
+        ></textarea>
+      </view>
+    </view>
+  </block>
+
+  <!-- 旧固定字段板块（兼容历史数据 / 手动填写） -->
+  <block wx:else>
+    <view class="field-list">
+      <view class="field" wx:for="{{fields}}" wx:key="key" wx:for-item="f" wx:for-index="idx">
+        <block wx:if="{{f.type === 'picker'}}">
+          <text class="field-label">{{f.label}}</text>
+          <picker mode="selector" range="{{f.options}}" value="{{f.pickerIndex}}" data-idx="{{idx}}" bindchange="onPickerChange">
+            <view class="field-input picker-value">
+              <text>{{f.value || '请选择'}}</text>
+              <text class="picker-caret">⌄</text>
+            </view>
+          </picker>
+        </block>
+
+        <block wx:elif="{{f.type === 'textarea'}}">
+          <text class="field-label">{{f.label}}</text>
+          <textarea
+            class="field-area"
+            data-idx="{{idx}}"
+            value="{{f.value}}"
+            bindinput="onFieldInput"
+            placeholder="{{f.placeholder}}"
+            maxlength="1000"
+            auto-height
+          ></textarea>
+        </block>
+
+        <block wx:elif="{{f.type === 'tags'}}">
+          <text class="field-label">{{f.label}}</text>
+          <view class="tag-list">
+            <view
+              class="tag-item {{(f.value || []).indexOf(tag) >= 0 ? 'active' : ''}}"
+              wx:for="{{f.options}}"
+              wx:for-item="tag"
+              wx:key="*this"
+              data-idx="{{idx}}"
+              data-tag="{{tag}}"
+              bindtap="toggleTag"
+            >{{tag}}</view>
+          </view>
+        </block>
+
+        <block wx:else>
+          <text class="field-label">{{f.label}}</text>
+          <input
+            class="field-input"
+            type="{{f.type === 'number' ? 'number' : 'text'}}"
+            data-idx="{{idx}}"
+            value="{{f.value}}"
+            bindinput="onFieldInput"
+            placeholder="{{f.placeholder}}"
+          />
+        </block>
+      </view>
+    </view>
+  </block>
+
+  <view class="save-bar">
+    <button class="save-btn" bindtap="saveSection">保存</button>
+  </view>
+</view>
