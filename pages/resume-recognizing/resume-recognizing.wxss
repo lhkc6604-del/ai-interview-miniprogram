@@ -165,6 +165,10 @@
 .rec-footnote {
   position: absolute;
   bottom: 60rpx;
+  left: 48rpx;
+  right: 48rpx;
   font-size: 22rpx;
   color: rgba(255,255,255,0.45);
+  text-align: center;
+  line-height: 1.6;
 }
