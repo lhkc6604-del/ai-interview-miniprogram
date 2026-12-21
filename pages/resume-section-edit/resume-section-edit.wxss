@@ -107,6 +107,42 @@
   color: #ffffff;
 }
 
+/* 真实大项：多条描述编辑 */
+.item-list {
+  margin-top: 4rpx;
+}
+.item-row {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 18rpx;
+}
+.item-area {
+  flex: 1;
+  min-height: 110rpx;
+  margin-right: 12rpx;
+}
+.item-del {
+  flex: none;
+  width: 52rpx;
+  height: 52rpx;
+  line-height: 48rpx;
+  text-align: center;
+  margin-top: 8rpx;
+  border-radius: 50%;
+  background: #f6e7e4;
+  color: #b0524a;
+  font-size: 36rpx;
+}
+.item-add {
+  display: inline-block;
+  padding: 16rpx 30rpx;
+  margin: 4rpx 0 12rpx;
+  border: 2rpx dashed #a9bd85;
+  border-radius: 16rpx;
+  color: #6b8e23;
+  font-size: 25rpx;
+}
+
 .save-bar {
   position: fixed;
   left: 0;
