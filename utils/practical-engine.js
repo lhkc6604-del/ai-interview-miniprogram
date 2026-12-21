@@ -37,9 +37,24 @@ function extractJSON(text) {
 
 function safeStr(v) { return v == null ? '' : String(v).trim(); }
 
-// 把 profile（扁平字段 + 板块结构）压成给模型看的简明文本
+// 把 profile 压成给模型看的简明文本。
+// 优先使用 AI 识别出的真实大项（title + items），否则回退扁平字段。
 function profileToText(profile) {
   if (!profile) return '（未提供简历信息）';
+
+  // 优先：真实大项
+  if (Array.isArray(profile.sections) && profile.sections.length) {
+    var blocks = [];
+    profile.sections.forEach(function (sec) {
+      var title = safeStr(sec && sec.title);
+      var items = Array.isArray(sec && sec.items) ? sec.items : [];
+      var body = items.map(safeStr).filter(Boolean).join('；');
+      if (title || body) blocks.push('【' + (title || '其他') + '】' + body);
+    });
+    if (blocks.length) return blocks.join('\n');
+  }
+
+  // 回退：旧扁平字段
   var lines = [];
   var map = [
     ['name', '姓名'], ['gender', '性别'], ['age', '年龄'],
