@@ -8,6 +8,11 @@ const POSITIONS = [
   { id: 'operation', name: '运营策划', icon: '✦', desc: '增长 / 活动 / 内容', color: '#FEF3EC', accent: '#EA580C' },
 ];
 
+// 岗位两级结构：左侧大类 → 右侧具体岗位名
+// 数据源为 utils/positions.json，可在本地管理后台增删改；
+// 每个具体岗位的 bank 字段指向现有题库 key，保证出题匹配。
+const POSITION_GROUPS = require('./positions.json').groups;
+
 const DIFFICULTIES = [
   { id: 'basic', name: '基础面', desc: '核心概念与项目经验', count: 5, minutes: 8 },
   { id: 'advanced', name: '进阶面', desc: '场景拆解与系统思考', count: 5, minutes: 12 },
@@ -123,6 +128,22 @@ function findDifficulty(id) {
   return null;
 }
 
+function findGroup(id) {
+  for (let i = 0; i < POSITION_GROUPS.length; i += 1) {
+    if (POSITION_GROUPS[i].id === id) return POSITION_GROUPS[i];
+  }
+  return null;
+}
+
+function findChild(groupId, childId) {
+  const group = findGroup(groupId);
+  if (!group) return null;
+  for (let i = 0; i < group.children.length; i += 1) {
+    if (group.children[i].id === childId) return group.children[i];
+  }
+  return null;
+}
+
 function getQuestions(positionId, difficultyId) {
   const group = QUESTION_BANK[positionId] && QUESTION_BANK[positionId][difficultyId];
   if (!group || !group.length) return [];
@@ -142,8 +163,11 @@ function getQuestions(positionId, difficultyId) {
 
 module.exports = {
   POSITIONS: POSITIONS,
+  POSITION_GROUPS: POSITION_GROUPS,
   DIFFICULTIES: DIFFICULTIES,
   findPosition: findPosition,
   findDifficulty: findDifficulty,
+  findGroup: findGroup,
+  findChild: findChild,
   getQuestions: getQuestions,
 };
