@@ -265,6 +265,7 @@
       + '   ' + (p.resumeName ? '<span class="resume-del" id="resumeDel">×</span>' : '')
       + '   <span class="resume-arrow">›</span>'
       + '  </div>'
+      + '  <div class="resume-privacy">简历仅用于本次练习，严格保护隐私</div>'
       + ' </div>'
       + ' <input type="file" id="resumeInput" accept="image/*,.pdf,.doc,.docx,.txt" style="display:none">'
       + ' <div class="bottom-bar"><button class="primary-btn" id="btnPrepareStart">开始模拟面试 →</button></div>'
@@ -501,7 +502,7 @@
       + '<div class="rr-page"><div class="rr-glow"></div>'
       + ' <div class="rr-stage">' + stage + '</div>'
       + status + actions
-      + ' <div class="rr-footnote">识别仅在本机进行 · 不会上传你的简历</div></div>';
+      + ' <div class="rr-footnote">您上传的简历仅作为本次面试练习素材，隐私信息严格保护</div></div>';
 
     if (failed) {
       $('rrReupload').onclick = function () { state.resumeDraft = null; backFromRecognize(); };
