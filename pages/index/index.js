@@ -1,10 +1,8 @@
 const bank = require('../../utils/question-bank.js');
-const historyStore = require('../../utils/history-store.js');
 
 Page({
   data: {
     view: 'home',
-    stats: { count: 0, best: 0, average: 0 },
     positions: bank.POSITIONS,
     difficulties: bank.DIFFICULTIES,
     selectedPosition: 'frontend',
@@ -17,16 +15,10 @@ Page({
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 0 });
     }
-    this.setData({ stats: historyStore.stats() });
   },
 
   openSimulate: function () {
-    const difficulty = bank.findDifficulty(this.data.selectedDifficulty);
-    this.setData({
-      view: 'setup',
-      questionCount: difficulty ? difficulty.count : 5,
-      minutes: difficulty ? difficulty.minutes : 8,
-    });
+    wx.navigateTo({ url: '/pages/prepare/prepare' });
   },
 
   openPractice: function () {
