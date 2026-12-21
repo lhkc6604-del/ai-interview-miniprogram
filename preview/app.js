@@ -682,13 +682,13 @@
     var tips = isDoc ? [
       '正在读取简历文档…',
       '正在提取文档中的文字…',
-      '正在整理姓名与联系方式…',
-      '正在归纳教育与技能信息…',
+      '正在识别简历中的各大项…',
+      '正在整理各项描述内容…',
     ] : [
       '正在读取简历截图…',
-      '正在提取姓名与联系方式…',
-      '正在整理教育与工作经历…',
-      '正在归纳技能标签…',
+      '正在识别简历中的各大项…',
+      '正在提取每个大项的描述…',
+      '正在整理识别结果…',
     ];
     state.recognizeTip = tips[0];
     var tipIndex = 0;
@@ -821,14 +821,14 @@
     }).join('');
 
     $('page-home').innerHTML = ''
-      + '<div class="rp-page">'
+      + '<div class="rp-page rp-profile-page">'
       + ' <div class="rp-top">'
       + (d.imagePath ? '<img class="rp-image" src="' + d.imagePath + '" alt="">' : '<div class="rp-doc">文</div>')
       + '  <span class="rp-badge">' + (isManual ? '手动填写' : (d.recognizedBy === 'mock' ? '演示数据' : 'AI 已识别')) + '</span></div>'
-      + ' <div class="rp-tip"><i></i>' + (isManual ? '手动填写模式' : 'AI 已从简历中提取以下板块') + '，点开板块可编辑</div>'
+      + ' <div class="rp-tip"><i></i>' + (isManual ? '手动填写模式' : 'AI 已按简历原文提取以下大项') + '，点开大项可编辑</div>'
       + ' <div class="rp-section-list" id="rpSectionList">' + cards + '</div>'
       + ' <div class="rp-notice">板块根据简历识别结果自动生成；内容仅保存在本机，用于练习。</div>'
-      + ' <div class="rp-bar"><button class="rp-btn ghost" id="rpReupload">重新上传</button>'
+      + ' <div class="rp-actions"><button class="rp-btn ghost" id="rpReupload">重新上传</button>'
       + '  <button class="rp-btn danger" id="rpDelete">删除</button>'
       + '  <button class="rp-btn primary" id="rpConfirm">确认使用</button></div>'
       + '</div>';
@@ -840,11 +840,12 @@
       state.view = 'resumeSectionEdit'; renderHome();
     };
     $('rpConfirm').onclick = function () {
-      if (!(d.name || '').trim()) { toast('请先在「基本信息」填写姓名'); return; }
-      d.name = d.name.trim();
+      // 兼容真实大项结构：姓名不是必填
+      var displayName = (d.name || '').trim() || '我的简历';
+      d.name = displayName;
       state.resumeProfile = d;
       state.resumeDraft = Object.assign({}, state.resumeDraft || {}, {
-        kind: 'image', name: d.name + '的简历', displayName: d.name + '的简历',
+        kind: 'image', name: displayName + '的简历', displayName: displayName + '的简历',
         remark: (d.summary || '').slice(0, 200), tags: (d.skills || []).slice(), confirmed: true,
       });
       // 写入本机存档：下次进入准备页直接复用
@@ -879,61 +880,122 @@
     var d = state.resumeProfile;
     var parser = window.AppData.resumeParser;
     if (!d) { state.view = 'prepare'; renderHome(); return; }
-    var def = (parser.SECTION_DEFS || []).find(function (x) { return x.key === state.sectionKey; });
-    if (!def) { state.view = 'resumeProfile'; renderHome(); return; }
-    navTitle.textContent = def.title;
+    var section = parser.getSectionForEdit(d, state.sectionKey);
+    if (!section) { state.view = 'resumeProfile'; renderHome(); return; }
+    var editType = section.type;
+    navTitle.textContent = section.title || '编辑大项';
     $('navBack').style.display = 'block';
     $('navBack').onclick = function () { state.view = 'resumeProfile'; renderHome(); };
 
-    function fieldHtml(f) {
-      var v = d[f.key];
-      var label = '<label class="rp-field-label">' + f.label + '</label>';
-      if (f.type === 'picker') {
-        var list = parser.resolveOptions(f.options) || [];
-        var opts = list.map(function (o) {
-          return '<option value="' + esc(o) + '"' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>';
-        }).join('');
-        return '<div class="rp-field">' + label + '<select class="rp-input" data-field="' + f.key + '">' + opts + '</select></div>';
+    var bodyHtml = '';
+
+    if (editType === 'real') {
+      // 真实大项：标题 + 多条描述
+      var items = section.items.length ? section.items : [''];
+      var itemHtml = items.map(function (v, i) {
+        return '<div class="rp-item-row" data-row="' + i + '">'
+          + '<textarea class="rp-area rp-item-area" data-item="' + i + '" placeholder="输入这一项的描述内容">' + esc(v) + '</textarea>'
+          + '<span class="rp-item-del" data-del="' + i + '">×</span></div>';
+      }).join('');
+      bodyHtml = ''
+        + '<div class="rp-field"><label class="rp-field-label">板块名称</label>'
+        + '<input class="rp-input" id="secTitle" type="text" value="' + esc(section.title) + '" placeholder="如：教育背景"></div>'
+        + '<div class="rp-field"><label class="rp-field-label">板块内容（每一条可单独编辑）</label>'
+        + '<div id="rpItemList">' + itemHtml + '</div>'
+        + '<span class="rp-item-add" id="rpItemAdd">+ 添加一条</span></div>';
+    } else {
+      // 旧固定字段（兼容历史数据 / 手动填写）
+      function fieldHtml(f) {
+        var v = d[f.key];
+        var label = '<label class="rp-field-label">' + f.label + '</label>';
+        if (f.type === 'picker') {
+          var list = parser.resolveOptions(f.options) || [];
+          var opts = list.map(function (o) {
+            return '<option value="' + esc(o) + '"' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>';
+          }).join('');
+          return '<div class="rp-field">' + label + '<select class="rp-input" data-field="' + f.key + '">' + opts + '</select></div>';
+        }
+        if (f.type === 'textarea') {
+          return '<div class="rp-field">' + label + '<textarea class="rp-area" data-field="' + f.key + '" placeholder="' + esc(f.placeholder || '') + '">' + esc(v || '') + '</textarea></div>';
+        }
+        if (f.type === 'tags') {
+          var list2 = parser.resolveOptions(f.options) || [];
+          var cur = Array.isArray(v) ? v : [];
+          var tags = list2.map(function (o) {
+            return '<span class="rp-skill' + (cur.indexOf(o) >= 0 ? ' active' : '') + '" data-tag="' + esc(o) + '">' + esc(o) + '</span>';
+          }).join('');
+          return '<div class="rp-field">' + label + '<div class="rp-skills" data-tags="' + f.key + '">' + tags + '</div></div>';
+        }
+        return '<div class="rp-field">' + label + '<input class="rp-input" data-field="' + f.key + '" type="' + (f.type === 'number' ? 'number' : 'text') + '" value="' + esc(v || '') + '" placeholder="' + esc(f.placeholder || '') + '"></div>';
       }
-      if (f.type === 'textarea') {
-        return '<div class="rp-field">' + label + '<textarea class="rp-area" data-field="' + f.key + '" placeholder="' + esc(f.placeholder || '') + '">' + esc(v || '') + '</textarea></div>';
-      }
-      if (f.type === 'tags') {
-        var list2 = parser.resolveOptions(f.options) || [];
-        var cur = Array.isArray(v) ? v : [];
-        var tags = list2.map(function (o) {
-          return '<span class="rp-skill' + (cur.indexOf(o) >= 0 ? ' active' : '') + '" data-tag="' + esc(o) + '">' + esc(o) + '</span>';
-        }).join('');
-        return '<div class="rp-field">' + label + '<div class="rp-skills" data-tags="' + f.key + '">' + tags + '</div></div>';
-      }
-      return '<div class="rp-field">' + label + '<input class="rp-input" data-field="' + f.key + '" type="' + (f.type === 'number' ? 'number' : 'text') + '" value="' + esc(v || '') + '" placeholder="' + esc(f.placeholder || '') + '"></div>';
+      bodyHtml = (section.def.fields || []).map(fieldHtml).join('');
     }
 
-    var fields = (def.fields || []).map(fieldHtml).join('');
     $('page-home').innerHTML = ''
       + '<div class="rp-page rp-edit-page">'
       + ' <div class="rp-edit-head"><div class="rp-edit-icon">✎</div><div>'
-      + '  <div class="rp-edit-title">' + def.title + '</div><div class="rp-edit-sub">编辑完成后点保存</div></div></div>'
-      + ' <div class="rp-field-list" id="rpFieldList">' + fields + '</div>'
+      + '  <div class="rp-edit-title">' + esc(section.title || '编辑大项') + '</div><div class="rp-edit-sub">编辑完成后点保存</div></div></div>'
+      + ' <div class="rp-field-list" id="rpFieldList">' + bodyHtml + '</div>'
       + ' <div class="rp-bar"><button class="rp-btn primary" id="rpSave">保存</button></div>'
       + '</div>';
 
-    $('rpFieldList').onclick = function (e) {
-      var tagEl = e.target.closest ? e.target.closest('[data-tag]') : null;
-      if (!tagEl) return;
-      var box = tagEl.parentNode;
-      var key = box.dataset.tags;
-      var t = tagEl.dataset.tag;
-      var arr = (state.resumeProfile[key] || []).slice();
-      var i = arr.indexOf(t);
-      if (i >= 0) arr.splice(i, 1); else arr.push(t);
-      state.resumeProfile[key] = arr;
-      tagEl.classList.toggle('active');
-    };
+    // 真实大项：增删描述条目（用 DOM 直接操作，保存时统一读取）
+    if (editType === 'real') {
+      $('rpItemAdd').onclick = function () {
+        var list = $('rpItemList');
+        var rows = list.querySelectorAll('.rp-item-row');
+        var idx = rows.length;
+        var row = document.createElement('div');
+        row.className = 'rp-item-row';
+        row.setAttribute('data-row', idx);
+        row.innerHTML = '<textarea class="rp-area rp-item-area" data-item="' + idx + '" placeholder="输入这一项的描述内容"></textarea>'
+          + '<span class="rp-item-del" data-del="' + idx + '">×</span>';
+        list.appendChild(row);
+      };
+      $('rpFieldList').onclick = function (e) {
+        var del = e.target.closest ? e.target.closest('[data-del]') : null;
+        if (!del) return;
+        var list = $('rpItemList');
+        if (list.querySelectorAll('.rp-item-row').length <= 1) { toast('至少保留一条'); return; }
+        del.parentNode.remove();
+        // 重新编号
+        Array.prototype.forEach.call(list.querySelectorAll('.rp-item-row'), function (r, i) {
+          r.setAttribute('data-row', i);
+          r.querySelector('[data-item]').setAttribute('data-item', i);
+          r.querySelector('[data-del]').setAttribute('data-del', i);
+        });
+      };
+    } else {
+      $('rpFieldList').onclick = function (e) {
+        var tagEl = e.target.closest ? e.target.closest('[data-tag]') : null;
+        if (!tagEl) return;
+        var box = tagEl.parentNode;
+        var key = box.dataset.tags;
+        var t = tagEl.dataset.tag;
+        var arr = (state.resumeProfile[key] || []).slice();
+        var i = arr.indexOf(t);
+        if (i >= 0) arr.splice(i, 1); else arr.push(t);
+        state.resumeProfile[key] = arr;
+        tagEl.classList.toggle('active');
+      };
+    }
+
     $('rpSave').onclick = function () {
-      document.querySelectorAll('#rpFieldList [data-field]').forEach(function (el) {
-        state.resumeProfile[el.dataset.field] = el.value;
-      });
+      if (editType === 'real') {
+        var titleEl = $('secTitle');
+        var title = titleEl ? titleEl.value.trim() : '未命名板块';
+        var items = [];
+        document.querySelectorAll('#rpItemList [data-item]').forEach(function (el) {
+          var v = el.value.trim();
+          if (v) items.push(v);
+        });
+        if (!Array.isArray(state.resumeProfile.sections)) state.resumeProfile.sections = [];
+        state.resumeProfile.sections[section.index] = { title: title || '未命名板块', items: items };
+      } else {
+        document.querySelectorAll('#rpFieldList [data-field]').forEach(function (el) {
+          state.resumeProfile[el.dataset.field] = el.value;
+        });
+      }
       toast('已保存');
       state.view = 'resumeProfile'; renderHome();
     };
