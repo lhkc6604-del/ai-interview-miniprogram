@@ -248,13 +248,13 @@
       + '   ' + (p.resumeKind === 'file' ? '<span class="resume-del" id="resumeFileDel">×</span>' : '')
       + '   <div class="resume-icon resume-icon-file">文</div>'
       + '   <div class="resume-text"><span class="resume-title">上传文件</span>'
-      + '    <span class="resume-desc' + (p.resumeKind === 'file' ? ' file' : '') + '">' + (p.resumeKind === 'file' ? esc(p.resumeName) : 'PDF / Word / TXT') + '</span></div>'
+      + '    <span class="resume-desc' + (p.resumeKind === 'file' ? ' file' : '') + '">' + (p.resumeKind === 'file' ? esc(p.resumeName) : '从微信聊天选择') + '</span></div>'
       + '  </div>'
       + '  <div class="resume-card" id="resumeImageCard">'
       + '   ' + (p.resumeKind === 'image' ? '<span class="resume-del" id="resumeImageDel">×</span>' : '')
       + '   <div class="resume-icon resume-icon-image">图</div>'
       + '   <div class="resume-text"><span class="resume-title">上传截图</span>'
-      + '    <span class="resume-desc' + (p.resumeKind === 'image' ? ' file' : '') + '">' + (p.resumeKind === 'image' ? esc(p.resumeName) : '相册 / 拍照') + '</span></div>'
+      + '    <span class="resume-desc' + (p.resumeKind === 'image' ? ' file' : '') + '">' + (p.resumeKind === 'image' ? esc(p.resumeName) : '从相册 / 拍照') + '</span></div>'
       + '  </div>'
       + ' </div>'
       + ' <input type="file" id="resumeInput" accept=".pdf,.doc,.docx,.txt" style="display:none">'
