@@ -34,6 +34,7 @@ function build() {
   const bank = expose(bankSrc, 'bank');
   const ai = expose(readModule('ai-engine.js'), 'ai');
   const storeSrc = expose(readModule('history-store.js'), 'store');
+  const parser = expose(readModule('resume-parser.js'), 'resumeParser');
 
   // 为 history-store 注入浏览器版 wx 存储垫片（localStorage）
   const wxShim = `
@@ -60,7 +61,7 @@ window.wx = window.wx || {
     wxShim,
   ].join('\n');
 
-  const output = [banner, '\n// ===== question-bank =====\n', bank, '\n// ===== ai-engine =====\n', ai, '\n// ===== history-store =====\n', storeSrc].join('\n');
+  const output = [banner, '\n// ===== question-bank =====\n', bank, '\n// ===== ai-engine =====\n', ai, '\n// ===== history-store =====\n', storeSrc, '\n// ===== resume-parser =====\n', parser].join('\n');
 
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, output, 'utf8');
