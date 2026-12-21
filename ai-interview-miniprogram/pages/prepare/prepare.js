@@ -74,37 +74,24 @@ Page({
     });
   },
 
-  // 微信聊天文件（PDF / Word / TXT 等）
-  chooseResumeFile: function () {
+  // 单入口：从微信聊天选文件/图片，按后缀自动识别类型
+  chooseResume: function () {
     const that = this;
     wx.chooseMessageFile({
       count: 1,
-      type: 'file',
+      type: 'all',
       success: function (res) {
         const file = res.tempFiles && res.tempFiles[0];
         if (!file) return;
-        that.setData({ resumeName: file.name, resumeKind: 'file' });
-        wx.showToast({ title: '简历已选择', icon: 'success' });
-      },
-      fail: function (err) {
-        if (err && err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
-        wx.showToast({ title: '选择失败，请重试', icon: 'none' });
-      },
-    });
-  },
-
-  // 相册截图 / 拍照
-  chooseResumeImage: function () {
-    const that = this;
-    wx.chooseMedia({
-      count: 1,
-      mediaType: ['image'],
-      sourceType: ['album', 'camera'],
-      success: function (res) {
-        const file = res.tempFiles && res.tempFiles[0];
-        if (!file) return;
-        that.setData({ resumeName: '简历截图_' + Date.now() + '.png', resumeKind: 'image' });
-        wx.showToast({ title: '截图已选择', icon: 'success' });
+        const name = file.name || '';
+        const ext = (name.split('.').pop() || '').toLowerCase();
+        const imageExts = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'heic'];
+        const isImage = imageExts.indexOf(ext) >= 0 || (file.type && file.type.indexOf('image') >= 0);
+        that.setData({
+          resumeName: name || (isImage ? '简历截图.png' : '简历文件'),
+          resumeKind: isImage ? 'image' : 'file',
+        });
+        wx.showToast({ title: isImage ? '截图已识别' : '文件已识别', icon: 'success' });
       },
       fail: function (err) {
         if (err && err.errMsg && err.errMsg.indexOf('cancel') >= 0) return;
