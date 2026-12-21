@@ -928,6 +928,16 @@
         + '<span class="rp-sec-arrow">›</span></div>';
     }).join('');
 
+    var customCount = parser.countCustomSections(d);
+    var maxCustom = parser.MAX_CUSTOM_SECTIONS;
+    var addCard = customCount < maxCustom
+      ? '<div class="rp-add" id="rpAdd">'
+        + '<div class="rp-add-icon">＋</div>'
+        + '<div class="rp-add-text"><span class="rp-add-title">新增自定义大项</span>'
+        + '<span class="rp-add-desc">补充简历里没有的内容 · 最多 ' + maxCustom + ' 项（' + customCount + '/' + maxCustom + '）</span></div>'
+        + '<span class="rp-add-arrow">›</span></div>'
+      : '';
+
     $('page-home').innerHTML = ''
       + '<div class="rp-page rp-profile-page">'
       + ' <div class="rp-top">'
@@ -935,6 +945,7 @@
       + '  <span class="rp-badge">' + (isManual ? '手动填写' : (d.recognizedBy === 'mock' ? '演示数据' : 'AI 已识别')) + '</span></div>'
       + ' <div class="rp-tip"><i></i>' + (isManual ? '手动填写模式' : 'AI 已按简历原文提取以下大项') + '，点开大项可编辑</div>'
       + ' <div class="rp-section-list" id="rpSectionList">' + cards + '</div>'
+      + addCard
       + ' <div class="rp-notice">简历支持自主修改、删除隐私信息，改动后请保存</div>'
       + ' <div class="rp-actions"><button class="rp-btn ghost" id="rpReupload">重新上传</button>'
       + '  <button class="rp-btn danger" id="rpDelete">删除</button>'
@@ -945,6 +956,13 @@
       var el = e.target.closest ? e.target.closest('.rp-section') : null;
       if (!el) return;
       state.sectionKey = el.dataset.key;
+      state.view = 'resumeSectionEdit'; renderHome();
+    };
+    if ($('rpAdd')) $('rpAdd').onclick = function () {
+      if (parser.countCustomSections(d) >= parser.MAX_CUSTOM_SECTIONS) {
+        toast('最多新增 ' + parser.MAX_CUSTOM_SECTIONS + ' 个大项'); return;
+      }
+      state.sectionKey = 'new';
       state.view = 'resumeSectionEdit'; renderHome();
     };
     $('rpConfirm').onclick = function () {
@@ -991,18 +1009,20 @@
     var section = parser.getSectionForEdit(d, state.sectionKey);
     if (!section) { state.view = 'resumeProfile'; renderHome(); return; }
     var editType = section.type;
-    navTitle.textContent = section.title || '编辑大项';
+    var isNew = state.sectionKey === 'new';
+    var headTitle = isNew ? '新增自定义大项' : (section.title || '编辑大项');
+    navTitle.textContent = headTitle;
     $('navBack').style.display = 'block';
     $('navBack').onclick = function () { state.view = 'resumeProfile'; renderHome(); };
 
     var bodyHtml = '';
 
     if (editType === 'real') {
-      // 真实大项：标题 + 一个大文本框直接显示全部描述（每行一条，点击即可编辑）
+      // 真实大项 / 新增大项：标题 + 一个大文本框直接显示全部描述（每行一条，点击即可编辑）
       var itemsText = (section.items || []).join('\n');
       bodyHtml = ''
         + '<div class="rp-field"><label class="rp-field-label">板块名称</label>'
-        + '<input class="rp-input" id="secTitle" type="text" value="' + esc(section.title) + '" placeholder="如：教育背景"></div>'
+        + '<input class="rp-input" id="secTitle" type="text" value="' + esc(isNew ? '' : section.title) + '" placeholder="如：教育背景"></div>'
         + '<div class="rp-field"><label class="rp-field-label">板块内容（每行一条，点击直接编辑）</label>'
         + '<textarea class="rp-area rp-content-area" id="secItems" placeholder="输入板块内容，每行一条">' + esc(itemsText) + '</textarea></div>';
     } else {
@@ -1036,7 +1056,7 @@
     $('page-home').innerHTML = ''
       + '<div class="rp-page rp-edit-page">'
       + ' <div class="rp-edit-head"><div class="rp-edit-icon">✎</div><div>'
-      + '  <div class="rp-edit-title">' + esc(section.title || '编辑大项') + '</div><div class="rp-edit-sub">简历支持自主修改、删除隐私信息，改动后请保存</div></div></div>'
+      + '  <div class="rp-edit-title">' + esc(headTitle) + '</div><div class="rp-edit-sub">简历支持自主修改、删除隐私信息，改动后请保存</div></div></div>'
       + ' <div class="rp-field-list" id="rpFieldList">' + bodyHtml + '</div>'
       + ' <div class="rp-actions"><button class="rp-btn primary" id="rpSave">保存</button></div>'
       + '</div>';
@@ -1066,7 +1086,16 @@
         // 按换行拆分，每行一条；兼容中文分号/换行
         var items = itemsText.split(/\r?\n/).map(function (v) { return v.trim(); }).filter(Boolean);
         if (!Array.isArray(state.resumeProfile.sections)) state.resumeProfile.sections = [];
-        state.resumeProfile.sections[section.index] = { title: title || '未命名板块', items: items };
+        if (isNew) {
+          if (parser.countCustomSections(state.resumeProfile) >= parser.MAX_CUSTOM_SECTIONS) {
+            toast('最多新增 ' + parser.MAX_CUSTOM_SECTIONS + ' 个大项'); return;
+          }
+          state.resumeProfile.sections.push({ title: title || '未命名板块', items: items, custom: true });
+        } else {
+          var idx = section.index;
+          var prevCustom = !!(state.resumeProfile.sections[idx] && state.resumeProfile.sections[idx].custom);
+          state.resumeProfile.sections[idx] = { title: title || '未命名板块', items: items, custom: prevCustom };
+        }
       } else {
         document.querySelectorAll('#rpFieldList [data-field]').forEach(function (el) {
           state.resumeProfile[el.dataset.field] = el.value;
