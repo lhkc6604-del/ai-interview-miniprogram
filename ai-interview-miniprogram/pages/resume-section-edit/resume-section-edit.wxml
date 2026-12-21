@@ -3,7 +3,7 @@
     <view class="edit-head-icon">✎</view>
     <view>
       <view class="edit-head-title">{{title}}</view>
-      <view class="edit-head-sub">编辑完成后点保存</view>
+      <view class="edit-head-sub">简历支持自主修改、删除隐私信息，改动后请保存</view>
     </view>
   </view>
 
