@@ -4,11 +4,7 @@ const parser = require('../../utils/resume-parser.js');
 Page({
   data: {
     profile: {},
-    genderOptions: parser.GENDER_OPTIONS,
-    educationOptions: parser.EDUCATION_OPTIONS,
-    skillOptions: parser.SKILL_OPTIONS,
-    genderIndex: 0,
-    educationIndex: 1,
+    sections: [],
     isManual: false,
     imagePath: '',
     sourceTip: '',
@@ -21,48 +17,19 @@ Page({
       setTimeout(function () { wx.navigateBack(); }, 800);
       return;
     }
-    const genderIndex = parser.GENDER_OPTIONS.indexOf(profile.gender || '');
-    const educationIndex = parser.EDUCATION_OPTIONS.indexOf(profile.education || '');
     this.setData({
       profile: profile,
-      genderIndex: genderIndex >= 0 ? genderIndex : 0,
-      educationIndex: educationIndex >= 0 ? educationIndex : 1,
+      sections: parser.buildSections(profile),
       isManual: profile.source === 'manual',
       imagePath: profile.imagePath || '',
-      sourceTip: profile.source === 'manual' ? '手动填写模式' : 'AI 已从截图中提取以下信息',
+      sourceTip: profile.source === 'manual' ? '手动填写模式' : 'AI 已从简历中提取以下板块',
     });
   },
 
-  onFieldInput: function (e) {
-    const field = e.currentTarget.dataset.field;
-    const next = Object.assign({}, this.data.profile);
-    next[field] = e.detail.value;
-    this.setData({ profile: next });
-  },
-
-  onGenderChange: function (e) {
-    const index = Number(e.detail.value);
-    const next = Object.assign({}, this.data.profile);
-    next.gender = parser.GENDER_OPTIONS[index];
-    this.setData({ profile: next, genderIndex: index });
-  },
-
-  onEducationChange: function (e) {
-    const index = Number(e.detail.value);
-    const next = Object.assign({}, this.data.profile);
-    next.education = parser.EDUCATION_OPTIONS[index];
-    this.setData({ profile: next, educationIndex: index });
-  },
-
-  toggleSkill: function (e) {
-    const skill = e.currentTarget.dataset.skill;
-    const skills = (this.data.profile.skills || []).slice();
-    const idx = skills.indexOf(skill);
-    if (idx >= 0) skills.splice(idx, 1);
-    else skills.push(skill);
-    const next = Object.assign({}, this.data.profile);
-    next.skills = skills;
-    this.setData({ profile: next });
+  // 从编辑页返回后，重新按最新 profile 生成板块摘要
+  onShow: function () {
+    const profile = app.globalData.resumeProfile;
+    if (profile) this.setData({ sections: parser.buildSections(profile) });
   },
 
   previewResume: function () {
@@ -73,10 +40,18 @@ Page({
     wx.previewImage({ current: this.data.imagePath, urls: [this.data.imagePath] });
   },
 
+  openSection: function (e) {
+    const key = e.currentTarget.dataset.key;
+    if (!key) return;
+    wx.navigateTo({
+      url: '/pages/resume-section-edit/resume-section-edit?key=' + key,
+    });
+  },
+
   confirmUse: function () {
-    const profile = Object.assign({}, this.data.profile);
+    const profile = Object.assign({}, app.globalData.resumeProfile || this.data.profile);
     if (!(profile.name || '').trim()) {
-      wx.showToast({ title: '请填写姓名', icon: 'none' });
+      wx.showToast({ title: '请先在「基本信息」填写姓名', icon: 'none' });
       return;
     }
     profile.name = profile.name.trim();
